@@ -104,3 +104,23 @@
 
 - Everything you build vanishes when the page reloads: strings, instruments, beat, layers
 - What would the app need to write down to bring a whole setup back in one click?
+
+## Fix after testing: one hover, one save
+
+**What happened**
+- Resting a fingertip on **Save WAV** or **Save MP3** saved about 5 copies
+- After a hold chooses an option, the panel redraws itself, so labels like **Play/Stop** stay current
+  - The redraw makes fresh option objects
+  - The app saw your resting finger on a "new" option and started the hold again, every 0.8 seconds
+- The same bug would flip a held **Play** between Play and Stop
+
+**What changed**
+- After a hold chooses something, that spot is **locked** until the fingertip moves off it (`menu.locks` in `updateMenu`)
+- To choose it again, move away and come back
+- A second MP3 can't start while one is still being made
+
+**Tested**
+- A fingertip resting 5 seconds on **Save WAV** saved once, and moving off and back saved again
+- Resting on **Save MP3** saved once
+- Resting 5 seconds on **Play** turned the beat on and left it on
+- The menu tests from Stages 7 and 8 still pass

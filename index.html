@@ -1952,7 +1952,7 @@ document.fonts.load('600 16px "Air Accidentals"', '♭♯').then(fixButtonWidths
 // for IDLE_CLOSE seconds.
 const IDLE_CLOSE = 10;
 // kind: 'string' (one string's menu), 'key' or 'scale' (a top-bar panel that sets every string)
-const menu = { open: false, kind: null, s: null, btn: null, items: [], box: null, touched: null, hover: {} };
+const menu = { open: false, kind: null, s: null, btn: null, items: [], box: null, touched: null, hover: {}, locks: {} };
 
 const SCALE_SHORT = { major: 'Major', minor: 'Minor', pentamaj: 'Maj pent', pentamin: 'Min pent', blues: 'Blues', dorian: 'Dorian', hijaz: 'Hijaz' };
 const OCTAVES = [[-1, 'Low'], [0, 'Middle'], [1, 'High']];
@@ -1973,10 +1973,10 @@ function openMenu(s) { showMenu('string', s, null); }
 function openPanel(kind, btn) { showMenu(kind, null, btn); }
 
 function showMenu(kind, s, btn) {
-  Object.assign(menu, { open: true, kind, s, btn, hover: {}, touched: null });   // touched is set from the loop's clock next frame
+  Object.assign(menu, { open: true, kind, s, btn, hover: {}, locks: {}, touched: null });   // touched is set from the loop's clock next frame
   layoutMenu();
 }
-function closeMenu() { Object.assign(menu, { open: false, kind: null, s: null, btn: null, items: [], hover: {} }); }
+function closeMenu() { Object.assign(menu, { open: false, kind: null, s: null, btn: null, items: [], hover: {}, locks: {} }); }
 
 // Build the rows of options, then place the whole menu: beside the string's
 // middle for a string menu, under the button for a top-bar panel
@@ -2100,13 +2100,29 @@ function updateMenu(now) {
   slots.forEach((h, j) => {
     const id = 'hand' + j;
     if (!h || h.pinched) { delete menu.hover[id]; return; }
+
+    // After a hold chooses an option, that spot is locked until the fingertip
+    // moves off it. Choosing often redraws the panel (Play becomes Stop, and so
+    // on), which makes fresh options, and without the lock a resting finger
+    // would start a new hold on the "new" option and choose again, and again:
+    // five downloads from one hover.
+    const lock = menu.locks[id];
+    if (lock) {
+      const p = h.cursor;
+      if (p.x >= lock.x && p.x <= lock.x + lock.w && p.y >= lock.y && p.y <= lock.y + lock.h) { delete menu.hover[id]; menu.touched = now; return; }
+      delete menu.locks[id];
+    }
+
     const it = menuItemAt(h.cursor);
     const hv = menu.hover[id];
     if (!it) { delete menu.hover[id]; return; }
     menu.touched = now;
     if (!hv || hv.it !== it) { menu.hover[id] = { it, since: now }; return; }
-    if (hv.done) return;                  // already chosen: move off it and back to choose again
-    if (now - hv.since >= settings.holdTime) { hv.done = true; chooseItem(it); menu.hover[id] = { it, since: now, done: true }; }
+    if (now - hv.since >= settings.holdTime) {
+      menu.locks[id] = { x: it.x, y: it.y, w: it.w, h: it.h };
+      delete menu.hover[id];
+      chooseItem(it);
+    }
   });
   if (mouse.on) {
     const it = menuItemAt(mouse);
@@ -3099,6 +3115,7 @@ async function saveTake(kind) {
     if (kind === 'video') toast('Saved ' + download(T.video, T.videoType.startsWith('video/mp4') ? 'mp4' : 'webm'));
     if (kind === 'wav') toast('Saved ' + download(wavFile(T.pcm, T.rate), 'wav'));
     if (kind === 'mp3') {
+      if (capture.busy) return;          // one at a time
       capture.busy = 'Making the MP3…';
       const blob = await mp3File(T.pcm, T.rate, k => { capture.busy = `Making the MP3… ${Math.round(k * 100)}%`; });
       toast('Saved ' + download(blob, 'mp3'));
