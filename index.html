@@ -74,12 +74,12 @@
   #bar button { pointer-events: auto; }
   /* The Rec button: a red dot, and all red while waiting or recording */
   #recBtn { color: var(--ember); }
-  #recBtn.live { background: var(--ember); color: var(--room); }
+  #recBtn.live, #captureBtn.live { background: var(--ember); color: var(--room); }
   #bar button { font-size: 15px; padding: 9px 18px; background: color-mix(in srgb, var(--wall) 88%, transparent); color: var(--bone); text-align: center; white-space: nowrap; }
 
   /* A short message that appears in the middle of the top edge, then fades */
   #toast {
-    position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+    position: fixed; bottom: 56px; left: 50%; transform: translateX(-50%);
     max-width: calc(100vw - 32px);
     background: var(--wall); color: var(--bone);
     padding: 10px 18px; border-radius: 999px; font-size: 16px;
@@ -119,7 +119,7 @@
 
 <section id="start">
   <h1>Air Strings</h1>
-  <p>Stage 12: press Loop at the top right and record a layer: it waits for the next bar, records what you play, then loops it. Stack up to six. Switch on Follow chords and every string fits the beat.</p>
+  <p>Stage 13: press Capture at the top right to film your performance with sound, or record sound only. Save it as a video, WAV or MP3, or export each beat part and loop layer as separate stems.</p>
   <div class="buttons">
     <button id="go">Turn on camera</button>
     <button id="mouse" class="quiet">Use the mouse instead</button>
@@ -134,6 +134,7 @@
   <button id="beatBtn" title="Backing beat: pattern, parts, tempo, play and stop"></button>
   <button id="recBtn" title="Record a loop layer: starts on the next bar"></button>
   <button id="loopBtn" title="Looper: loop length, snap, follow chords, and your layers"></button>
+  <button id="captureBtn" title="Capture video or sound of your performance, save it, export stems"></button>
   <button id="clear">Clear strings</button>
 </div>
 <div id="toast"></div>
@@ -148,10 +149,15 @@
 
 <script type="module">
 // ════════════════════════════════════════════════════════════
-//  AIR STRINGS · Stage 12: the looper
+//  AIR STRINGS · Stage 13: capture and export
 // ════════════════════════════════════════════════════════════
 //
 //  New in this stage:
+//    • Capture video with sound (landscape or vertical) or sound only (section 28)
+//    • Save as MP4/WebM, WAV or MP3
+//    • Export stems: each beat part and layer as its own WAV, rendered offline
+//
+//  From Stage 12:
 //    • Record what you play over the beat, in layers that loop (section 27)
 //    • Snap recorded sounds to the beat, or keep your exact timing
 //    • Follow chords: every string retunes to the beat's chord each bar (section 27a)
@@ -1416,6 +1422,8 @@ function loop() {
   plucking(now);
   updateHolds(now);
   draw();
+  if (capture.on && capture.video) copyToFilm();     // the video gets this frame, before the overlays
+  drawOverlays();
   updatePanel();
 
   const t = performance.now();
@@ -1444,13 +1452,41 @@ function draw() {
   for (const s of strings) drawString(s);
   drawPreview();
   drawAirPad();
-  drawBeatLights();
-  drawLoopStatus();
   drawBursts();
   drawPops();
-  drawMenu();
   slots.forEach((h, i) => h && drawHand(h, i));
+}
+
+// Everything that's there to help you, not part of the performance: drawn
+// after the frame is copied into a video, so a capture shows only the
+// instrument and your hands.
+function drawOverlays() {
+  if (!started) return;
+  drawBeatLights();
+  drawLoopStatus();
+  drawCaptureStatus();
+  drawFilmGuides();
+  drawMenu();
+  // Hands stay visible on top of an open menu, so you can see where you're pointing
+  if (menu.open) slots.forEach((h, i) => h && drawAim(h.cursor, COLORS.hands[i], h.pinched, h.flash));
   if (mouse.on) drawAim({ x: mouse.x, y: mouse.y }, COLORS.hands[0], mouse.down);
+}
+
+// While a video is being captured, faint lines show what's in frame
+// (a vertical take keeps only the middle of a wide screen)
+function drawFilmGuides() {
+  if (!capture.on || !capture.video || !film) return;
+  const scale = Math.max(film.canvas.width / innerWidth, film.canvas.height / innerHeight);
+  const w = film.canvas.width / scale, h = film.canvas.height / scale;
+  if (w > innerWidth - 4 && h > innerHeight - 4) return;     // the whole screen is in frame
+  const x = (innerWidth - w) / 2, y = (innerHeight - h) / 2;
+  ctx.strokeStyle = COLORS.hands[1];
+  ctx.globalAlpha = 0.5;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([8, 8]);
+  ctx.strokeRect(x, y, w, h);
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
 }
 
 // A string shakes after a pluck, most at the spot you plucked, and settles
@@ -1780,6 +1816,9 @@ const beat = {
   booked: [],                      // recently booked steps and their times, for the lights
 };
 
+// Capture state (Stage 13, section 28), up here because the top bar reads it on load
+const capture = { on: false, video: true, shape: 'landscape', take: null, busy: '' };
+
 // The looper's state (Stage 12, section 27), up here for the same reason
 const rec = { armed: false, on: false, len: 32, snap: true, start: 0, startTime: 0, events: [] };
 const layers = [];   // key 0 = C, 1 = C♯ ... 11 = B
@@ -1858,6 +1897,8 @@ function showMusic() {
   $('loopBtn').textContent = layers.length ? 'Loop ●' : 'Loop';
   $('recBtn').textContent = rec.on ? '● Recording' : rec.armed ? '● Get ready' : '● Rec';
   $('recBtn').classList.toggle('live', rec.on || rec.armed);
+  $('captureBtn').textContent = capture.on ? '■ Stop capture' : 'Capture';
+  $('captureBtn').classList.toggle('live', capture.on);
 }
 // Key and Scale have many choices, so they open a panel. Notes/Chords has
 // two, so it just switches. Pressing a button again closes its panel.
@@ -1882,6 +1923,7 @@ const BUTTON_LABELS = {
   beatBtn: () => ['Beat', 'Beat ●'],
   recBtn: () => ['● Rec', '● Get ready', '● Recording'],
   loopBtn: () => ['Loop', 'Loop ●'],
+  captureBtn: () => ['Capture', '■ Stop capture'],
 };
 function fixButtonWidths() {
   if ($('bar').classList.contains('hidden')) return;   // can't measure what isn't shown
@@ -1948,6 +1990,7 @@ function layoutMenu() {
     rows.push({ title: '', items: [{ label: 'Done', w: 100, quiet: true, act: () => {} }] });
   } else if (menu.kind === 'beat') buildBeatRows(rows);
   else if (menu.kind === 'loop') buildLoopRows(rows);
+  else if (menu.kind === 'capture') buildCaptureRows(rows);
   else buildStringRows(s, rows);
   placeMenu(rows);
 }
@@ -2037,7 +2080,7 @@ function chooseItem(it) {
       layoutMenu();     // the rows can change: drums hide the note settings
       pluck(s, 0.5, 0.35, 1);
     }
-  } else if (kind === 'beat' || kind === 'loop') {
+  } else if (kind === 'beat' || kind === 'loop' || kind === 'capture') {
     // The beat panel stays open: you switch parts on one at a time
     if (menu.open) layoutMenu();
   } else {
@@ -2546,6 +2589,9 @@ function stopBeat() {
 
 function planAhead() {
   if (!beat.playing) return;
+  // If the page stalled for longer than the look-ahead, skip the missed steps
+  // rather than playing them all at once in a burst
+  while (beat.nextTime < audio.currentTime - 0.05) { beat.step++; beat.nextTime += stepLength(); }
   while (beat.nextTime < audio.currentTime + LOOKAHEAD) {
     loopBoundary(beat.step, beat.nextTime);       // the looper starts and stops recording on bar lines
     playStep(beat.step, beat.nextTime);
@@ -2613,10 +2659,10 @@ function currentStep() {
 // The beat lights and the looper status sit in the top left. On a narrow
 // window the top bar reaches that far, so they move down below it.
 function statusDrop() {
-  const first = document.querySelector('#bar button');
-  if (!first) return 0;
-  const r = first.getBoundingClientRect();
-  return r.left < 330 ? r.bottom + 4 : 0;     // 330 px: the width of the lights and their caption
+  const rects = [...document.querySelectorAll('#bar button')].map(b => b.getBoundingClientRect());
+  if (!rects.length) return 0;
+  const left = Math.min(...rects.map(r => r.left)), bottom = Math.max(...rects.map(r => r.bottom));
+  return left < 330 ? bottom + 4 : 0;          // 330 px: the width of the lights and their caption. (The bar can wrap onto two rows.)
 }
 
 // 16 lights in the top left: the current step glows, and every fourth light is bigger (the beats)
@@ -2749,16 +2795,20 @@ function playLayers(step, t) {
   for (const L of layers) {
     if (!L.ready) { if (step >= L.offset + L.len) L.ready = true; else continue; }
     if (L.muted) continue;
-    const p = (((step - L.offset) % L.len) + L.len) % L.len;
-    for (const ev of L.buckets[p]) {
-      loopStats.replayed++;
-      const at = swungTime(p % 16, t) + (ev.pos - p) * stepLength();
-      if (ev.drum) playDrum(ev.inst, ev.drum, ev.vel, at);
-      else if (ev.held) {
-        const end = at + ev.dur * stepLength();
-        for (const m of ev.notes) { const v = playNote(ev.inst, m, ev.vel, at, true); v && v.releaseAt(end, 0.2); }
-      } else ev.notes.forEach((m, i) => playNote(ev.inst, m, ev.vel * (ev.notes.length > 1 ? 0.6 : 1), at + i * STRUM_GAP));
-    }
+    playLayerStep(L, (((step - L.offset) % L.len) + L.len) % L.len, t);
+  }
+}
+
+// Play one layer's sounds for step p of the layer (also used to render stems)
+function playLayerStep(L, p, t) {
+  for (const ev of L.buckets[p]) {
+    loopStats.replayed++;
+    const at = swungTime(p % 16, t) + (ev.pos - p) * stepLength();
+    if (ev.drum) playDrum(ev.inst, ev.drum, ev.vel, at);
+    else if (ev.held) {
+      const end = at + ev.dur * stepLength();
+      for (const m of ev.notes) { const v = playNote(ev.inst, m, ev.vel, at, true); v && v.releaseAt(end, 0.2); }
+    } else ev.notes.forEach((m, i) => playNote(ev.inst, m, ev.vel * (ev.notes.length > 1 ? 0.6 : 1), at + i * STRUM_GAP));
   }
 }
 
@@ -2840,8 +2890,374 @@ $('recBtn').addEventListener('click', () => {
   if (menu.open && menu.kind === 'loop') layoutMenu();
 });
 
+// ── 28. Capture: video, sound and stems ──────────────────────
+// Three ways to keep what you play:
+//
+// 1. Video with sound. The browser's MediaRecorder films a stream of
+//    pictures and a stream of sound together.
+//      • Pictures: a hidden "film" canvas, 1920×1080 (landscape) or 1080×1920
+//        (vertical). Every frame, the stage is copied onto it, cropped to fit.
+//        Only the canvas is filmed, so the top bar and panels stay out.
+//      • Sound: the end of the sound path (after the limiter) is fed into a
+//        stream the recorder can use.
+//    MP4 where the browser can make it, WebM otherwise.
+//
+// 2. Sound. At the same time, an "audio worklet" (a tiny program that runs
+//    inside the sound engine) copies every sample that reaches the speakers.
+//    That's the full-quality sound, saved as WAV, or squeezed into an MP3.
+//
+// 3. Stems. Each beat part and each loop layer, rendered alone into its own
+//    WAV file, all exactly 4 bars long so they line up in a music app.
+//    They're rendered offline: the sound engine runs flat out, faster than
+//    real time, into memory instead of the speakers.
+
+const MP3_ENCODER = 'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js';   // lamejs, LGPL-3.0, loaded only when you save an MP3
+const FILM_SIZE = { landscape: [1920, 1080], vertical: [1080, 1920] };
+const MAX_CAPTURE = 10 * 60;       // seconds: a take stops itself after 10 minutes
+let film = null;                    // { canvas, ctx } for the video
+let tap = null;                     // { node, stream } where sound is taken from
+
+// Set up the taps on the sound path, once
+async function ensureTaps() {
+  if (tap) return tap;
+  startAudio();
+  const code = `
+    class Tap extends AudioWorkletProcessor {
+      constructor() { super(); this.on = false; this.port.onmessage = e => { this.on = e.data; }; }
+      process(inputs) {
+        const ch = inputs[0];
+        if (this.on && ch.length) this.port.postMessage([ch[0].slice(), (ch[1] || ch[0]).slice()]);
+        return true;
+      }
+    }
+    registerProcessor('tap', Tap);`;
+  const dest = audio.createMediaStreamDestination();
+  limiter.connect(dest);
+  let node = null;
+  try {
+    const url = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
+    await audio.audioWorklet.addModule(url);
+    node = new AudioWorkletNode(audio, 'tap', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] });
+    node.port.onmessage = e => { if (capture.on && capture.pcm) { capture.pcm[0].push(e.data[0]); capture.pcm[1].push(e.data[1]); } };
+    limiter.connect(node);
+    node.connect(gainNode(0, audio.destination));     // a worklet only runs if it leads somewhere; this leads to silence
+  } catch (err) {
+    // Some browsers refuse the worklet on a page opened straight from a file.
+    // Then the sound is recorded a second way (below) and decoded afterwards.
+    console.warn('Sound tap unavailable, using the fallback', err);
+  }
+  return (tap = { node, stream: dest.stream });
+}
+
+// The fallback when there's no worklet: record the sound alone (compressed),
+// then decode it back into samples when the take ends
+function startSoundRecorder() {
+  const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+  const r = new MediaRecorder(tap.stream, type ? { mimeType: type, audioBitsPerSecond: 256000 } : undefined);
+  capture.soundChunks = [];
+  r.ondataavailable = e => { if (e.data.size) capture.soundChunks.push(e.data); };
+  r.start(1000);
+  return r;
+}
+async function decodeSound(r) {
+  await new Promise(res => { r.onstop = res; r.stop(); });
+  const buf = await audio.decodeAudioData(await new Blob(capture.soundChunks).arrayBuffer());
+  return [buf.getChannelData(0), buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0)];
+}
+
+function pickVideoType() {
+  const types = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4',
+                 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  return types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+}
+
+async function startCapture() {
+  if (capture.on) return;
+  await ensureTaps();
+  Object.assign(capture, { on: true, take: null, started: audio.currentTime, pcm: [[], []], chunks: [], recorder: null, soundRecorder: null });
+  if (tap.node) tap.node.port.postMessage(true);
+  else capture.soundRecorder = startSoundRecorder();
+  if (capture.video) {
+    const [w, h] = FILM_SIZE[capture.shape];
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    film = { canvas: c, ctx: c.getContext('2d') };
+    copyToFilm();
+    const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...tap.stream.getAudioTracks()]);
+    const type = pickVideoType();
+    const r = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8e6 });
+    r.ondataavailable = e => { if (e.data.size) capture.chunks.push(e.data); };
+    r.start(1000);
+    capture.recorder = r;
+    capture.videoType = r.mimeType || type;
+  }
+  capture.timer = setTimeout(() => stopCapture(), MAX_CAPTURE * 1000);
+  beat.dirty = true;
+}
+
+async function stopCapture() {
+  if (!capture.on) return;
+  capture.on = false;
+  clearTimeout(capture.timer);
+  if (tap.node) tap.node.port.postMessage(false);
+  const seconds = audio.currentTime - capture.started;
+  const sound = capture.soundRecorder ? await decodeSound(capture.soundRecorder) : joinPcm(capture.pcm);
+  let video = null;
+  if (capture.recorder) {
+    const r = capture.recorder;
+    await new Promise(res => { r.onstop = res; r.stop(); });
+    video = new Blob(capture.chunks, { type: capture.videoType });
+  }
+  capture.take = { video, pcm: sound, seconds, rate: audio.sampleRate, videoType: capture.videoType };
+  capture.pcm = null;
+  beat.dirty = true;
+  toast('Take captured. Open Capture to save it.');
+  openPanel('capture', $('captureBtn'));
+}
+
+// The worklet sends sound in tiny pieces (128 samples each). Join them up.
+function joinPcm([l, r]) {
+  const n = l.reduce((a, x) => a + x.length, 0), L = new Float32Array(n), Rr = new Float32Array(n);
+  let o = 0;
+  for (let i = 0; i < l.length; i++) { L.set(l[i], o); Rr.set(r[i], o); o += l[i].length; }
+  return [L, Rr];
+}
+
+// Copy the stage onto the film canvas, cropped to fill it ("cover"), centred
+function copyToFilm() {
+  if (!film) return;
+  const { canvas: c, ctx: f } = film, sw = canvas.width, sh = canvas.height;
+  const scale = Math.max(c.width / sw, c.height / sh);
+  const w = c.width / scale, h = c.height / scale;
+  f.fillStyle = COLORS.room;
+  f.fillRect(0, 0, c.width, c.height);
+  f.drawImage(canvas, (sw - w) / 2, (sh - h) / 2, w, h, 0, 0, c.width, c.height);
+}
+
+// ── Files ──
+// WAV: a short header that says "16-bit, stereo, this many samples a second",
+// then every sample as a whole number from -32768 to 32767, left and right in turn.
+function wavFile([L, Rr], rate) {
+  const n = L.length, buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf);
+  const text = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  text(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); text(8, 'WAVE');
+  text(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
+  text(36, 'data'); v.setUint32(40, n * 4, true);
+  for (let i = 0, o = 44; i < n; i++, o += 4) {
+    v.setInt16(o, clamp(L[i], -1, 1) * 32767, true);
+    v.setInt16(o + 2, clamp(Rr[i], -1, 1) * 32767, true);
+  }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+
+// MP3: much smaller than WAV, by leaving out detail the ear doesn't notice.
+// The encoder (lamejs) is downloaded the first time you need it.
+let lameLoading = null;
+function loadLame() {
+  if (window.lamejs) return Promise.resolve();
+  return lameLoading || (lameLoading = new Promise((ok, fail) => {
+    const el = document.createElement('script');
+    el.src = MP3_ENCODER; el.onload = ok; el.onerror = () => { lameLoading = null; fail(new Error('could not load the MP3 encoder')); };
+    document.head.appendChild(el);
+  }));
+}
+async function mp3File([L, Rr], rate, onProgress) {
+  await loadLame();
+  const enc = new lamejs.Mp3Encoder(2, rate, 192);
+  const toInt = (a, s, e) => { const out = new Int16Array(e - s); for (let i = s; i < e; i++) out[i - s] = clamp(a[i], -1, 1) * 32767; return out; };
+  const parts = [], CHUNK = 1152 * 40;
+  for (let s = 0; s < L.length; s += CHUNK) {
+    const e = Math.min(L.length, s + CHUNK);
+    const out = enc.encodeBuffer(toInt(L, s, e), toInt(Rr, s, e));
+    if (out.length) parts.push(new Uint8Array(out));
+    onProgress && onProgress(e / L.length);
+    await new Promise(r => setTimeout(r, 0));      // let the page breathe, so playing doesn't stutter
+  }
+  const end = enc.flush();
+  if (end.length) parts.push(new Uint8Array(end));
+  return new Blob(parts, { type: 'audio/mpeg' });
+}
+
+function download(blob, ext) {
+  const d = new Date(), pad = n => String(n).padStart(2, '0');
+  const name = `air-strings-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.${ext}`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  return name;
+}
+
+async function saveTake(kind) {
+  const T = capture.take;
+  if (!T) return;
+  try {
+    if (kind === 'video') toast('Saved ' + download(T.video, T.videoType.startsWith('video/mp4') ? 'mp4' : 'webm'));
+    if (kind === 'wav') toast('Saved ' + download(wavFile(T.pcm, T.rate), 'wav'));
+    if (kind === 'mp3') {
+      capture.busy = 'Making the MP3…';
+      const blob = await mp3File(T.pcm, T.rate, k => { capture.busy = `Making the MP3… ${Math.round(k * 100)}%`; });
+      toast('Saved ' + download(blob, 'mp3'));
+    }
+  } catch (err) { console.error(err); toast('Could not save: ' + err.message); }
+  capture.busy = '';
+}
+
+// ── Stems, rendered offline ──
+// The trick: for a moment, point the whole sound engine (audio, master,
+// reverb, instrument buses) at an OfflineAudioContext, book every note of
+// the part into it, then point everything back. All of that happens in one
+// go, before anything else on the page runs, so live playing is never
+// affected. Then the offline context renders, faster than real time.
+const STEM_BARS = 4;
+const TAIL = 2.5;                  // seconds after the last bar, so reverb and long notes can ring out
+
+function renderOffline(seconds, book) {
+  const saved = { audio, master, reverbIn, limiter, noiseBuffer, buses: { ...buses } };
+  const off = new OfflineAudioContext(2, Math.ceil(seconds * audio.sampleRate), audio.sampleRate);
+  for (const k in buses) delete buses[k];
+  audio = off;
+  noiseBuffer = null;
+  master = off.createGain();
+  master.gain.value = 0.45;
+  master.connect(off.destination);
+  const reverb = off.createConvolver();
+  reverb.buffer = makeRoom(off, ROOM_SECONDS);
+  reverbIn = gainNode(REVERB_AMOUNT);
+  reverbIn.connect(reverb);
+  reverb.connect(master);
+  limiter = null;
+  try { book(); }
+  finally {
+    ({ audio, master, reverbIn, limiter, noiseBuffer } = saved);
+    for (const k in buses) delete buses[k];
+    Object.assign(buses, saved.buses);
+  }
+  return off.startRendering();
+}
+
+// Which stems there are right now: each beat part that's on, each layer that isn't muted, and the full mix
+function stemJobs() {
+  const jobs = [];
+  for (const [id, label] of PARTS) if (beat.parts[id]) jobs.push({ name: `Beat ${label}`, parts: { [id]: true }, layers: [] });
+  layers.forEach((L, i) => { if (!L.muted) jobs.push({ name: `Layer ${i + 1} ${L.name}`, parts: {}, layers: [L] }); });
+  if (jobs.length > 1) jobs.push({ name: 'Full mix', parts: { ...beat.parts }, layers: layers.filter(L => !L.muted) });
+  return jobs;
+}
+
+async function exportStems() {
+  const jobs = stemJobs();
+  if (!jobs.length) { toast('Nothing to export yet: switch on a beat part or record a layer'); return; }
+  startAudio();
+  const steps = STEM_BARS * 16, seconds = steps * stepLength() + TAIL, files = [];
+  for (let j = 0; j < jobs.length; j++) {
+    capture.busy = `Rendering stem ${j + 1} of ${jobs.length}…`;
+    const job = jobs[j];
+    const rendered = await renderOffline(seconds, () => {
+      const parts = beat.parts;
+      beat.parts = { kick: false, snare: false, hats: false, bass: false, chords: false, ...job.parts };
+      try {
+        for (let step = 0; step < steps; step++) {
+          const t = 0.02 + step * stepLength();
+          playStep(step, t);
+          for (const L of job.layers) playLayerStep(L, step % L.len, t);
+        }
+      } finally { beat.parts = parts; }
+    });
+    const wav = await wavFile([rendered.getChannelData(0), rendered.getChannelData(1)], rendered.sampleRate).arrayBuffer();
+    files.push({ name: `${String(j + 1).padStart(2, '0')} ${job.name.replace(/[^\w ,.-]/g, '')}.wav`, bytes: new Uint8Array(wav) });
+    await new Promise(r => setTimeout(r, 0));
+  }
+  const info = `Air Strings stems\n\nTempo: ${beat.bpm} BPM\nKey: ${NOTE_NAMES[music.key]} ${SCALES[music.scale].name}\n` +
+    `Beat: ${BEATS[beat.pattern].name}\nLength: ${STEM_BARS} bars, plus ${TAIL} s for the last notes to ring out\n\n` +
+    `Every file starts at the same moment, so they line up when dropped in at the start of a track.\n`;
+  files.push({ name: 'README.txt', bytes: new TextEncoder().encode(info) });
+  const name = download(zipFile(files), 'zip');
+  capture.busy = '';
+  toast(`Saved ${jobs.length} stems in ${name}`);
+  return files;
+}
+
+// A zip file, stored without compression (WAV barely compresses anyway).
+// Each file gets a small header with its name, size and a checksum (CRC-32),
+// and a list of all files goes at the end.
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+function crc32(bytes) { let c = 0xFFFFFFFF; for (const b of bytes) c = CRC_TABLE[(c ^ b) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipFile(files) {
+  const enc = new TextEncoder(), local = [], central = [];
+  let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = crc32(f.bytes), size = f.bytes.length;
+    const head = new DataView(new ArrayBuffer(30));
+    head.setUint32(0, 0x04034b50, true); head.setUint16(4, 20, true); head.setUint16(6, 0x0800, true);   // 0x0800: names are UTF-8
+    head.setUint32(14, crc, true); head.setUint32(18, size, true); head.setUint32(22, size, true); head.setUint16(26, name.length, true);
+    local.push(new Uint8Array(head.buffer), name, f.bytes);
+    const dir = new DataView(new ArrayBuffer(46));
+    dir.setUint32(0, 0x02014b50, true); dir.setUint16(4, 20, true); dir.setUint16(6, 20, true); dir.setUint16(8, 0x0800, true);
+    dir.setUint32(16, crc, true); dir.setUint32(20, size, true); dir.setUint32(24, size, true); dir.setUint16(28, name.length, true);
+    dir.setUint32(42, offset, true);
+    central.push(new Uint8Array(dir.buffer), name);
+    offset += 30 + name.length + size;
+  }
+  const dirSize = central.reduce((a, x) => a + x.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, dirSize, true); end.setUint32(16, offset, true);
+  return new Blob([...local, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+}
+
+// ── The capture panel and status ──
+function buildCaptureRows(rows) {
+  const T = capture.take;
+  rows.push({ title: 'Capture', items: [
+    { label: 'Video + sound', w: 140, on: () => capture.video, act: () => { if (!capture.on) capture.video = true; } },
+    { label: 'Sound only', w: 120, on: () => !capture.video, act: () => { if (!capture.on) capture.video = false; } },
+    { gap: 16 },
+    ...(capture.video ? [
+      { label: 'Landscape', w: 110, on: () => capture.shape === 'landscape', act: () => { if (!capture.on) capture.shape = 'landscape'; } },
+      { label: 'Vertical', w: 100, on: () => capture.shape === 'vertical', act: () => { if (!capture.on) capture.shape = 'vertical'; } },
+    ] : []),
+  ] });
+  rows.push({ title: '', items: [
+    // Starting closes the panel, so your hands are free to play. Stop with the top-bar button.
+    { label: capture.on ? 'Stop' : 'Start capturing', w: 170, danger: !capture.on, on: () => capture.on,
+      act: () => { if (capture.on) stopCapture(); else { closeMenu(); startCapture(); } } },
+    { gap: 16 },
+    { label: 'Done', w: 100, act: () => { closeMenu(); } },
+  ] });
+  if (T) rows.push({ title: `Your take: ${Math.round(T.seconds)} seconds`, items: [
+    ...(T.video ? [{ label: T.videoType.startsWith('video/mp4') ? 'Save MP4' : 'Save WebM', w: 120, act: () => saveTake('video') }] : []),
+    { label: 'Save WAV', w: 110, act: () => saveTake('wav') },
+    { label: 'Save MP3', w: 110, act: () => saveTake('mp3') },
+  ] });
+  rows.push({ title: `Stems: each beat part and layer as its own WAV, ${STEM_BARS} bars`, items: [
+    { label: 'Export stems', w: 150, act: () => exportStems() },
+  ] });
+}
+
+function drawCaptureStatus() {
+  const text = capture.busy || (capture.on && audio ? `Capturing ${fmtTime(audio.currentTime - capture.started)}` : '');
+  if (!text) return;
+  ctx.font = '600 15px "Bricolage Grotesque", "Air Accidentals", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = COLORS.hands[1];
+  if (capture.on) dot({ x: innerWidth / 2 - ctx.measureText(text).width / 2 - 12, y: innerHeight - 31 }, 5);
+  ctx.fillText(text, innerWidth / 2, innerHeight - 26);
+}
+const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+// The top-bar button: opens the panel, or stops a capture in progress
+$('captureBtn').addEventListener('click', () => {
+  if (capture.on) stopCapture();
+  else togglePanel('capture', $('captureBtn'));
+});
+
 // For automated testing only: lets a test drive the app without a camera.
-window.airStrings = { loopStats, rec, layers, armRecording, cancelRecording, followNotes, currentBar, beat, BEATS, startBeat, stopBeat, currentStep, pad: () => ({ pad, padState }), updateHolds, nearestBody, INSTRUMENTS, DRUM_KITS, playNote, playDrum, updateDotHold, openPanel, targetAt, updateMenu, updateButtonHover, menu, openMenu, closeMenu, menuItemAt, pinchStart, pinchEnd, stringNote, STRING_SOUND, Smoother, assignHands, updateGrabs, plucking, music, zoneCount, zoneAt, zoneNotes, lowEnd, pluck, slots, settings, strings, grabs, mouse, checkPluck, addString, sound: () => ({ audio, master, limiter }), get preview() { return preview; } };
+window.airStrings = { capture, startCapture, stopCapture, saveTake, exportStems, stemJobs, zipFile, loopStats, rec, layers, armRecording, cancelRecording, followNotes, currentBar, beat, BEATS, startBeat, stopBeat, currentStep, pad: () => ({ pad, padState }), updateHolds, nearestBody, INSTRUMENTS, DRUM_KITS, playNote, playDrum, updateDotHold, openPanel, targetAt, updateMenu, updateButtonHover, menu, openMenu, closeMenu, menuItemAt, pinchStart, pinchEnd, stringNote, STRING_SOUND, Smoother, assignHands, updateGrabs, plucking, music, zoneCount, zoneAt, zoneNotes, lowEnd, pluck, slots, settings, strings, grabs, mouse, checkPluck, addString, sound: () => ({ audio, master, limiter }), get preview() { return preview; } };
 
 loop();
 </script>

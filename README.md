@@ -16,8 +16,8 @@ His repo has no license, so this matches what it does, in my own code, name and 
 
 ## Next step
 
-Test Stage 12: record a 2-bar guitar layer over a beat, add a violin layer, try Follow chords.
-Then Stage 13: recording video and sound, and saving stems.
+Test Stage 13: capture a vertical video over a beat and a loop, save MP4 and MP3, export stems into GarageBand.
+Then Stage 14: saved setups and ready-made layouts.
 
 ## Stages
 
@@ -35,7 +35,7 @@ Then Stage 13: recording video and sound, and saving stems.
 | 10 | Air pad: one-hand pinch and drag sweeps the filter and echo | [stage-10.md](lessons/stage-10.md) |
 | 11 | Beats: 6 patterns, one part at a time, on a steady clock | [stage-11.md](lessons/stage-11.md) |
 | 12 | Looper layers, snap to the grid, "follow chords" | [stage-12.md](lessons/stage-12.md) |
-| 13 | Recording: video or sound, MP4/WebM, MP3, WAV, stems | - |
+| 13 | Recording: video or sound, MP4/WebM, MP3, WAV, stems | [stage-13.md](lessons/stage-13.md) |
 | 14 | Saved setups and ready-made layouts | - |
 | 15+ | My additions | - |
 
@@ -52,3 +52,5 @@ Then Stage 13: recording video and sound, and saving stems.
 - Needs Chrome or Edge, good light, and hands about 40-80 cm from the camera
 - Hand tracking: MediaPipe Hand Landmarker 0.10.14, loaded from a CDN
 - One HTML file, no build step
+- MP3 export uses lamejs 1.2.1 (LGPL-3.0), loaded from a CDN only when you save an MP3
+- The ♭ and ♯ signs come from a tiny embedded cut of Noto Sans Symbols (SIL Open Font License)
