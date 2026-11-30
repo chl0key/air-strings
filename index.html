@@ -8,6 +8,19 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
+  /* ── The flat and sharp signs ─────────────────────────────
+     Bricolage Grotesque has no ♭ or ♯, and without a font that does, some
+     browsers show question marks. So the page carries its own tiny font with
+     just those two signs (840 bytes, cut from Noto Sans Symbols, which is free
+     to share under the SIL Open Font License). "size-adjust" draws them 20%
+     larger, to match the height of the letters beside them. */
+  @font-face {
+    font-family: 'Air Accidentals';
+    src: url(data:font/woff2;base64,d09GMgABAAAAAANIABEAAAAABoAAAALsAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbHhw6BmA/U1RBVC4ARBEICoFsgVgLCgABNgIkAxAEIAWEPgcgFyQYChs1BcgEHvq86v2fpAdQRuru6uEKGDEDn3avgHWT/udyoFdxQPVJUro96PrYGoM0i3rZ2NYLKC3xVGMLcX9dLgWvRgDOaIqsoYJInzkSTDCiY+eeA7FHHXT+/5/DOoFMMtHej8pprCpFz82rs6EXVOWVoJdm1ZSjzxx56bCquIppaCAnyKGC2iPdRozGJtrj5RXJq12tO1369OnCMfQYQzv39wwX087J5iRSSH95QVR06iiwVxTvuC0YWV9QWCN4lCi8K8U0WTvELK3QMzXlBVfFqqI99v0ZPaYsxqDN5VX/X96fdX/mLzkMGfH/P24Cw6QHe0njpS6KNmKGoaL9iQRVDQtWnTQXNdtFc+6mOamBqy9eTVy4VIzf4DjhVlLo1rtOE48z7lbXVaccB4mBYkjoc8LHQMJR0J1fGn1h4YUCW1puGnFZ0UOqpUe0/bZ9/kEuvmFt0waojzukREdtt2S2GzZ/YfMAZr1blGXunZX81b5vXmqZtKzXBsvcrOReWeavWYn86YQtloXLem39s6zX12W9yCrPmHwmOf3PZf/nMW4tv9oryjshcuvrrdeDh47NSP716e9FU5x2VFBMwJgtYbdop6nfr0+/b5viYLHeaVUOZbQYQYqMJ2Vr6NH9VLEJbzqjzmU3JuxAVW6pDqp/kbCCIEK4gsRVAAodOQQqNiaARiAVYMJM+6Ar6Tg7Qr0Op4aQRxEFFFITttZQQTXNsSiHqsmhiiIqqBEls03yr5ZixqCKAiz0oTM96Y1BDf+5AWRRTjUDaKSMbAxKqSaZ/uRRQC2lZFHFYPJU+iO2wcUZtGHGipUUy9DVdboaSh967V+2oAt96EMXWlAZU5vx95UdMKigEQkLjKZ/2IoNGzoDKSRPGfrEqb5UYVBMHjnzsB21kGl89IfXxwHHAopGpVrxkpkcDMqwUP4xJR8ZvRX01oyQUuIvOKVv/L8IG16lcEd8+ed8sPMOPxS7vw/L8CVvR/5TxilN2jkA) format('woff2');
+    unicode-range: U+266D, U+266F;
+    size-adjust: 120%;
+  }
+
   /* ── Colors ──────────────────────────────────────────────
      Every color lives here, so the look can change in one place.
      Theme: a practice room late at night, lit by one warm lamp. */
@@ -25,7 +38,7 @@
   body {
     background: var(--room);
     color: var(--bone);
-    font-family: 'Bricolage Grotesque', sans-serif;
+    font-family: 'Bricolage Grotesque', 'Air Accidentals', sans-serif;
     overflow: hidden;
   }
 
@@ -46,7 +59,7 @@
   #start h1 { margin: 0; font-size: clamp(48px, 9vw, 112px); font-weight: 800; line-height: 0.95; letter-spacing: -0.02em; }
   #start p  { margin: 0; max-width: 34em; font-size: 18px; line-height: 1.5; color: var(--dust); }
   button {
-    font: inherit; font-size: 18px; font-weight: 600;
+    font: inherit; font-size: 18px; font-weight: 600; line-height: 1.2;   /* fixed, so a ♭ can't make a button taller */
     color: var(--room); background: var(--lamp);
     border: 0; border-radius: 999px; padding: 14px 28px; cursor: pointer;
   }
@@ -59,11 +72,14 @@
   /* Top bar: the one button we need so far */
   #bar { position: fixed; top: 16px; right: 16px; left: 16px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; pointer-events: none; }
   #bar button { pointer-events: auto; }
+  /* The Rec button: a red dot, and all red while waiting or recording */
+  #recBtn { color: var(--ember); }
+  #recBtn.live, #captureBtn.live { background: var(--ember); color: var(--room); }
   #bar button { font-size: 15px; padding: 9px 18px; background: color-mix(in srgb, var(--wall) 88%, transparent); color: var(--bone); text-align: center; white-space: nowrap; }
 
   /* A short message that appears in the middle of the top edge, then fades */
   #toast {
-    position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+    position: fixed; bottom: 56px; left: 50%; transform: translateX(-50%);
     max-width: calc(100vw - 32px);
     background: var(--wall); color: var(--bone);
     padding: 10px 18px; border-radius: 999px; font-size: 16px;
@@ -103,7 +119,7 @@
 
 <section id="start">
   <h1>Air Strings</h1>
-  <p>Stage 8: 24 instruments, drums included. Hold your fingertip on a string's middle dot to open its menu, then pick an instrument. On a drum string, every zone is a different drum.</p>
+  <p>Stage 14: press Setups at the top right to start from a ready-made layout, or to save everything you've built (strings, instruments, beat and loops) and bring it back later in one click.</p>
   <div class="buttons">
     <button id="go">Turn on camera</button>
     <button id="mouse" class="quiet">Use the mouse instead</button>
@@ -115,9 +131,15 @@
   <button id="keyBtn" title="Choose the key for every string"></button>
   <button id="scaleBtn" title="Choose the scale for every string"></button>
   <button id="modeBtn" title="Single notes or chords"></button>
+  <button id="beatBtn" title="Backing beat: pattern, parts, tempo, play and stop"></button>
+  <button id="recBtn" title="Record a loop layer: starts on the next bar"></button>
+  <button id="loopBtn" title="Looper: loop length, snap, follow chords, and your layers"></button>
+  <button id="captureBtn" title="Capture video or sound of your performance, save it, export stems"></button>
+  <button id="setupsBtn" title="Ready-made layouts, and saving or loading whole setups"></button>
   <button id="clear">Clear strings</button>
 </div>
 <div id="toast"></div>
+<input type="file" id="setupFile" accept=".json,application/json" hidden>
 
 <div id="panel" class="hidden">
   <div id="fps">Hands: 0</div>
@@ -129,10 +151,39 @@
 
 <script type="module">
 // ════════════════════════════════════════════════════════════
-//  AIR STRINGS · Stage 8: 24 instruments
+//  AIR STRINGS · Stage 14: setups
 // ════════════════════════════════════════════════════════════
 //
 //  New in this stage:
+//    • Six ready-made layouts to start from (section 29)
+//    • Save a whole setup in the browser, or to a file, and load it back
+//    • Undo a load
+//
+//  From Stage 13:
+//    • Capture video with sound (landscape or vertical) or sound only (section 28)
+//    • Save as MP4/WebM, WAV or MP3
+//    • Export stems: each beat part and layer as its own WAV, rendered offline
+//
+//  From Stage 12:
+//    • Record what you play over the beat, in layers that loop (section 27)
+//    • Snap recorded sounds to the beat, or keep your exact timing
+//    • Follow chords: every string retunes to the beat's chord each bar (section 27a)
+//
+//  From Stage 11:
+//    • Six beat patterns, five parts switched on one at a time (section 26)
+//    • A look-ahead scheduler on the audio clock, so the beat never wobbles
+//    • Bass and chords follow the top bar's key and scale
+//
+//  From Stage 10:
+//    • One hand pinches empty air and drags: down darker, up thinner, sideways echo (section 25)
+//    • With the mouse: hold Shift and drag
+//
+//  From Stage 9:
+//    • Rest a fingertip on a string: held instruments sustain, drums and mallets roll (section 23)
+//    • Pinch a string and pull sideways to bend the pitch; let go to snap it (section 24)
+//    • Every note is now a "voice" that can be held, bent and released (section 12c)
+//
+//  From Stage 8:
 //    • 24 instruments, all built from scratch with no recordings (sections 12b-12c)
 //    • Two drum kits, one drum per zone along a string (section 12d)
 //    • An Instrument section in the string menu, and each string shows its instrument
@@ -214,6 +265,20 @@ const settings = {
   buttonPad: 10,       // pixels: extra catch area around top-bar buttons, for hands
   holdTime: 0.8,       // seconds: hold a fingertip still on a button, menu option or middle dot to choose it
   stillMove: 70,       // pixels: a pinch on a dot or button that moves less than this counts as a click
+
+  // Holding and bending (Stage 9)
+  holdNear: 12,        // pixels: a fingertip this close to a string can start a hold...
+  holdAfter: 0.15,     // seconds: ...once it has rested there this long, moving slowly
+  holdSlow: 250,       // pixels per second: faster than this, the finger is passing, not resting
+  holdLeave: 26,       // pixels: a held finger that moves further away than this lets go
+  rollGap: 0.085,      // seconds between hits of a roll
+  bodyRadius: 18,      // pixels: how close a pinch must be to a string to grab it for a bend
+  bendMax: 200,        // cents (100 = a semitone): the furthest a pull can bend the pitch
+  bendPull: 140,       // pixels: pulling this far sideways gives the full bend
+
+  // The air pad (Stage 10)
+  padStart: 45,        // pixels: a one-hand pinch in free air that drags this far becomes the air pad
+  padReach: 220,       // pixels of drag for an effect's full amount
   pluckPause: 0.25,    // seconds after letting go of a pinch before that hand can pluck
 };
 
@@ -494,6 +559,8 @@ function targetAt(p, byHand) {
   if (peg) return { kind: 'peg', s: peg.s, end: peg.end };
   const s = nearestDot(p, settings.dotRadius);
   if (s) return { kind: 'dot', s };
+  const body = nearestBody(p, settings.bodyRadius);
+  if (body) return { kind: 'body', s: body.s, u: body.u };
   return null;
 }
 
@@ -502,13 +569,14 @@ function targetPos(tg) {
   if (tg.kind === 'item') return { x: tg.item.x + tg.item.w / 2, y: tg.item.y + tg.item.h / 2 };
   if (tg.kind === 'button') { const r = tg.el.getBoundingClientRect(); return { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 }; }
   if (tg.kind === 'peg') return tg.s[tg.end];
+  if (tg.kind === 'body') return { x: lerp(tg.s.a.x, tg.s.b.x, tg.u), y: lerp(tg.s.a.y, tg.s.b.y, tg.u) };
   return mid(tg.s.a, tg.s.b);
 }
 
 // A remembered target can go stale: the menu closed, or the string was deleted
 function stillThere(tg) {
   if (tg.kind === 'item') return menu.open && menu.items.includes(tg.item);
-  if (tg.kind === 'peg' || tg.kind === 'dot') return strings.includes(tg.s);
+  if (tg.kind === 'peg' || tg.kind === 'dot' || tg.kind === 'body') return strings.includes(tg.s);
   return true;
 }
 
@@ -524,10 +592,13 @@ function pinchStart(who, p, now, aimed) {
     grabs[who] = { job: 'used' };
     return;
   }
+  // The mouse with Shift held: straight to the air pad
+  if (!tg && who === 'mouse' && mouse.shift) { grabs[who] = { job: 'fx', from: { ...p } }; return; }
   if (!tg) { grabs[who] = { job: 'free', from: { ...p } }; return; }
   if (tg.kind === 'button') grabs[who] = { job: 'press', el: tg.el, from: { ...p } };   // pressed when the pinch lets go
   if (tg.kind === 'peg')    grabs[who] = { job: 'drag', s: tg.s, end: tg.end };
   if (tg.kind === 'dot')    grabs[who] = { job: 'dot', s: tg.s, from: { ...p }, t: now };  // menu opens when the pinch lets go
+  if (tg.kind === 'body')   grabs[who] = { job: 'bend', s: tg.s, u: tg.u, ...startBend(tg.s, tg.u) };
 }
 
 // Runs every frame: move whatever each pinch is holding
@@ -536,11 +607,19 @@ function updateGrabs(now) {
     const g = grabs[who], p = pointOf(who);
     if (!p) continue;
     if (g.job === 'drag') g.s[g.end] = { ...p };
+    if (g.job === 'bend') moveBend(g, p);
+    // One hand pinching free air and dragging, while the other hand isn't pinching: the air pad
+    if (g.job === 'free' && who !== 'mouse' && !grabs[who === 'hand0' ? 'hand1' : 'hand0']
+        && dist(p, g.from) > settings.padStart && !menu.open) g.job = 'fx';
+    if (g.job === 'fx') moveAirPad(g.from, p);
   }
 
   // Both hands pinching free air: they're stretching a new string
   const g0 = grabs.hand0, g1 = grabs.hand1;
-  if (g0 && g1 && (g0.job === 'free' || g0.job === 'make') && (g1.job === 'free' || g1.job === 'make')) {
+  // (A hand already working the air pad switches to stretching when the other hand pinches too.)
+  const canMake = g => g.job === 'free' || g.job === 'make' || g.job === 'fx';
+  if (g0 && g1 && canMake(g0) && canMake(g1)) {
+    if (g0.job === 'fx' || g1.job === 'fx') endAirPad();
     g0.job = g1.job = 'make';
     stretch(pointOf('hand0'), pointOf('hand1'), now, true);
   }
@@ -586,6 +665,8 @@ function pinchEnd(who, now, lost) {
   if (g.job === 'drag' && strings.includes(g.s)) {
     if (dist(g.s.a, g.s.b) < settings.deleteBelow) removeString(g.s);
   }
+  if (g.job === 'bend') endBend(g);
+  if (g.job === 'fx') endAirPad();
 
   // A dot or a button only counts if the pinch stayed put: a quick, still
   // pinch-and-release, like a click
@@ -606,6 +687,7 @@ function addString(a, b) {
     a: { ...a }, b: { ...b }, born: seconds(), wobble: 0, wobbleAt: 0, wobbleU: 0.5, plucks: 0, mem: {},
     // Each string's own music settings. A new string starts with the top bar's.
     key: music.key, scale: music.scale, mode: music.mode, oct: 0, inst: 'guitar',
+    holds: {}, dwell: {}, pull: null,   // Stage 9: fingers resting on it, and a pinch pulling it
   };
   strings.push(s);
   bursts.push({ ...mid(a, b), t: performance.now(), color: COLORS.bone });
@@ -617,6 +699,7 @@ function removeString(s) {
   if (i < 0) return;
   strings.splice(i, 1);
   if (menu.s === s) closeMenu();
+  for (const id in s.holds) endHold(s, id);
   bursts.push({ ...mid(s.a, s.b), t: performance.now(), color: COLORS.hands[1] });
 }
 
@@ -656,7 +739,7 @@ function startAudio() {
 
     master = audio.createGain();
     master.gain.value = 0.45;   // headroom: many notes ringing at once add up fast
-    master.connect(limiter);
+    buildAirPad(master, limiter);   // master → air pad effects → limiter (section 25)
 
     const reverb = audio.createConvolver();
     reverb.buffer = makeRoom(audio, ROOM_SECONDS);
@@ -810,31 +893,33 @@ function addPluck(out, pitch, P, sr) {
 // shift:   octaves up or down from the string's notes, to suit the instrument
 // level:   volume trim, so every instrument sounds about as loud as the others
 // room:    how much reverb
+// hold:    what a fingertip resting on the string does (Stage 9):
+//          'sustain' keeps the note sounding, 'roll' repeats it fast, none rings out once
 const INSTRUMENTS = {
   guitar:    { name: 'Guitar',          family: 0, sound: 'pluck', shift: 0,  level: 1.0,  room: 0.28 },
   egtr:      { name: 'Electric guitar', family: 0, sound: 'pluck', shift: 0,  level: 0.45, room: 0.22, drive: true },
   harp:      { name: 'Harp',            family: 0, sound: 'pluck', shift: 0,  level: 1.0,  room: 0.45 },
-  oud:       { name: 'Oud',             family: 0, sound: 'pluck', shift: 0,  level: 1.0,  room: 0.25 },
-  qanun:     { name: 'Qanun',           family: 0, sound: 'pluck', shift: 1,  level: 1.3,  room: 0.3 },
+  oud:       { name: 'Oud',             family: 0, sound: 'pluck', shift: 0,  level: 1.0,  room: 0.25, hold: 'roll' },
+  qanun:     { name: 'Qanun',           family: 0, sound: 'pluck', shift: 1,  level: 1.3,  room: 0.3, hold: 'roll' },
   sitar:     { name: 'Sitar',           family: 0, sound: 'pluck', shift: 0,  level: 0.9,  room: 0.35 },
   piano:     { name: 'Piano',           family: 1, sound: 'piano',    shift: 1,  level: 0.7,  room: 0.3 },
   epiano:    { name: 'Electric piano',  family: 1, sound: 'epiano',   shift: 1,  level: 0.75,  room: 0.25 },
-  organ:     { name: 'Organ',           family: 1, sound: 'organ',    shift: 1,  level: 1.3,  room: 0.35 },
-  marimba:   { name: 'Marimba',         family: 1, sound: 'marimba',  shift: 1,  level: 0.85,  room: 0.3 },
+  organ:     { name: 'Organ',           family: 1, sound: 'organ',    shift: 1,  level: 1.3,  room: 0.35, hold: 'sustain' },
+  marimba:   { name: 'Marimba',         family: 1, sound: 'marimba',  shift: 1,  level: 0.85,  room: 0.3, hold: 'roll' },
   kalimba:   { name: 'Kalimba',         family: 1, sound: 'kalimba',  shift: 1,  level: 0.8,  room: 0.35 },
-  steelpan:  { name: 'Steel pan',       family: 1, sound: 'steelpan', shift: 1,  level: 0.8,  room: 0.3 },
-  violin:    { name: 'Violin',          family: 2, sound: 'bowed',    shift: 1,  level: 0.7,  room: 0.4, bright: 3800 },
-  cello:     { name: 'Cello',           family: 2, sound: 'bowed',    shift: -1, level: 0.7,  room: 0.4, bright: 1800 },
-  strings:   { name: 'Strings',         family: 2, sound: 'ensemble', shift: 0,  level: 0.8,  room: 0.5 },
-  flute:     { name: 'Flute',           family: 2, sound: 'flute',    shift: 1,  level: 0.45,  room: 0.4 },
-  trumpet:   { name: 'Trumpet',         family: 2, sound: 'brass',    shift: 1,  level: 0.75,  room: 0.3 },
-  voices:    { name: 'Voices',          family: 2, sound: 'voices',   shift: 0,  level: 1.4,  room: 0.5 },
+  steelpan:  { name: 'Steel pan',       family: 1, sound: 'steelpan', shift: 1,  level: 0.8,  room: 0.3, hold: 'roll' },
+  violin:    { name: 'Violin',          family: 2, sound: 'bowed',    shift: 1,  level: 0.7,  room: 0.4, bright: 3800, hold: 'sustain' },
+  cello:     { name: 'Cello',           family: 2, sound: 'bowed',    shift: -1, level: 0.7,  room: 0.4, bright: 1800, hold: 'sustain' },
+  strings:   { name: 'Strings',         family: 2, sound: 'ensemble', shift: 0,  level: 0.8,  room: 0.5, hold: 'sustain' },
+  flute:     { name: 'Flute',           family: 2, sound: 'flute',    shift: 1,  level: 0.45,  room: 0.4, hold: 'sustain' },
+  trumpet:   { name: 'Trumpet',         family: 2, sound: 'brass',    shift: 1,  level: 0.75,  room: 0.3, hold: 'sustain' },
+  voices:    { name: 'Voices',          family: 2, sound: 'voices',   shift: 0,  level: 1.4,  room: 0.5, hold: 'sustain' },
   bells:     { name: 'Bells',           family: 3, sound: 'bells',    shift: 1,  level: 0.5,  room: 0.45 },
-  synth:     { name: 'Synth',           family: 3, sound: 'synth',    shift: 0,  level: 0.55,  room: 0.25 },
+  synth:     { name: 'Synth',           family: 3, sound: 'synth',    shift: 0,  level: 0.55,  room: 0.25, hold: 'sustain' },
   bass:      { name: 'Bass',            family: 3, sound: 'pluck',    shift: -1, level: 1.0,  room: 0.1 },
   bass808:   { name: '808 bass',        family: 3, sound: 'sub',      shift: -1, level: 0.7,  room: 0.05 },
-  drums:     { name: 'Drums',           family: 3, sound: 'drums',    shift: 0,  level: 1.0,  room: 0.15 },
-  handdrums: { name: 'Hand drums',      family: 3, sound: 'handdrums',shift: 0,  level: 1.0,  room: 0.2 },
+  drums:     { name: 'Drums',           family: 3, sound: 'drums',    shift: 0,  level: 1.0,  room: 0.15, hold: 'roll' },
+  handdrums: { name: 'Hand drums',      family: 3, sound: 'handdrums',shift: 0,  level: 1.0,  room: 0.2, hold: 'roll' },
 };
 const INSTRUMENT_ORDER = Object.keys(INSTRUMENTS);
 
@@ -882,13 +967,17 @@ function env(param, t, points, curve = 'exp') {
     else param.linearRampToValueAtTime(v, t + dt);
   }
 }
+// While a note is being built, every sound source it makes is collected
+// here, so the note can later be bent (all sources together) or stopped.
+let collecting = null;
 function osc(type, freq, t, dur, out) {
   const o = audio.createOscillator();
   o.type = type;
   o.frequency.value = freq;
-  o.connect(out);
+  if (out) o.connect(out);     // (an FM modulator is connected by hand instead)
   o.start(t);
   o.stop(t + dur + 0.1);
+  if (collecting) collecting.push(o);
   return o;
 }
 function gainNode(value, out) {
@@ -918,6 +1007,7 @@ function noise(t, dur, out) {
   src.connect(out);
   src.start(t, Math.random() * 1.5);
   src.stop(t + dur + 0.1);
+  if (collecting) collecting.push(src);
   return src;
 }
 // Several sine waves at multiples of the pitch, each with its own level and fade
@@ -940,6 +1030,7 @@ function vibrato(oscs, t, dur, rate, cents, delay) {
   for (const o of oscs) depth.connect(o.detune);
   lfo.start(t);
   lfo.stop(t + dur + 0.1);
+  if (collecting) { lfo.noBend = true; collecting.push(lfo); }   // stopped with the note, never bent
 }
 // A volume shape for sustained notes: rise, hold, fall
 function swell(out, t, attack, hold, release, level = 1) {
@@ -949,14 +1040,25 @@ function swell(out, t, attack, hold, release, level = 1) {
 }
 
 // Play one note. loudness 0-1, t = audio clock time.
-function playNote(id, midi, loudness, t) {
-  if (!audio) return;
+// held: a sustaining instrument keeps sounding until voice.release() is called.
+// Returns a "voice": a handle for bending or releasing the note later.
+function playNote(id, midi, loudness, t, held = false) {
+  if (!audio) return null;
+  collecting = [];
+  try { return buildNote(id, midi, loudness, t, held); }
+  finally { collecting = null; }
+}
+
+function buildNote(id, midi, loudness, t, held) {
   t = Math.max(t || 0, audio.currentTime);
   const I = INSTRUMENTS[id];
   midi += 12 * I.shift;
   const f = midiToPitch(midi);
-  const out = gainNode(0.25 + 0.75 * loudness, busFor(id));
-  const L = NOTE_HOLD;
+  // The gate: one volume knob for the whole note, so releasing it is one move
+  const gate = gainNode(1, busFor(id));
+  const out = gainNode(0.25 + 0.75 * loudness, gate);
+  const L = held ? 60 : NOTE_HOLD;     // a held note's envelopes run long; release() ends it
+  const voice = makeVoice(gate, collecting);
 
   switch (I.sound) {
     case 'pluck': {
@@ -965,6 +1067,7 @@ function playNote(id, midi, loudness, t) {
       // Soft plucks sound darker, hard plucks brighter
       src.connect(filterNode('lowpass', 1200 + 7000 * loudness * loudness, 0.7, out));
       src.start(t);
+      collecting.push(src);
       break;
     }
     case 'piano': {
@@ -1058,14 +1161,37 @@ function playNote(id, midi, loudness, t) {
       break;
     }
     case 'brass': {
-      // Brass gets brighter as you blow harder: a filter that opens at the start.
-      // The note also starts a touch flat and slides up, like a lip settling.
-      const g = swell(out, t, 0.03, L, 0.12, 0.4);
-      const tone = filterNode('lowpass', f * 1.5, 1.2, g);
-      env(tone.frequency, t, [[0, f * 1.5], [0.06, f * (6 + 4 * loudness)], [0.3, f * 5]]);
-      const o = osc('sawtooth', f, t, L + 0.2, tone);
-      env(o.detune, t, [[0, -40], [0.06, 0]], 'lin');
-      vibrato([o], t, L + 0.2, 5.5, 8, 0.3);
+      // A trumpet, built from its harmonics (sine waves at 1x, 2x, 3x... the
+      // note's pitch), following Jean-Claude Risset's 1960s study of real
+      // trumpet recordings. Two things make it brass:
+      //   • Louder notes have stronger high harmonics: the harder you blow,
+      //     the brighter it gets. "slope" is how fast the harmonics fall away.
+      //   • High harmonics start a few milliseconds after low ones. That
+      //     stagger is the "blat" at the start of a brass note.
+      // The 2nd harmonic is the strongest, as on a real trumpet.
+      const slope = 5.5 - 3.5 * loudness;               // dB lost per harmonic: 5.5 soft, 2 loud
+      const g = gainNode(0.16);
+      // A resonance near 1,400 Hz gives the brassy ring
+      const ring = audio.createBiquadFilter();
+      ring.type = 'peaking'; ring.frequency.value = 1400; ring.Q.value = 1.1; ring.gain.value = 4;
+      g.connect(ring);
+      ring.connect(out);
+      const oscs = [];
+      for (let n = 1; n <= 16 && f * n < 12000; n++) {
+        const db = n === 1 ? -3 : -(n - 2) * slope;
+        const level = Math.pow(10, db / 20);
+        const h = gainNode(0, g);
+        const rise = 0.015 + 0.006 * n;                  // later for higher harmonics
+        env(h.gain, t, [[0, 0], [rise, level], [0.15, level * 0.85], [L, level * 0.8], [L + 0.12, 0]], 'lin');
+        oscs.push(osc('sine', f * n, t, L + 0.3, h));
+      }
+      // The lip "scoop": start a little flat and slide up into the note
+      for (const o of oscs) env(o.detune, t, [[0, -35], [0.05, 0]], 'lin');
+      vibrato(oscs, t, L + 0.3, 5.5, 9, 0.3);
+      // A puff of breath at the start
+      const puff = gainNode(0, filterNode('bandpass', 1800, 2, out));
+      env(puff.gain, t, [[0, 0.0001], [0.01, 0.05 * loudness + 0.02], [0.07, 0.0001]]);
+      noise(t, 0.08, puff);
       break;
     }
     case 'voices': {
@@ -1102,6 +1228,37 @@ function playNote(id, midi, loudness, t) {
       break;
     }
   }
+  return voice;
+}
+
+// A voice: everything needed to bend or end one note
+function makeVoice(gate, sources) {
+  return {
+    sources,
+    // Bend every source's pitch by "cents" (100 cents = 1 semitone), gliding over "glide" seconds
+    bend(cents, glide = 0.03) {
+      const t = audio.currentTime;
+      for (const src of sources) {
+        if (!src.detune || src.noBend) continue;
+        if (src.baseDetune === undefined) src.baseDetune = src.detune.value;
+        src.detune.cancelScheduledValues(t);
+        src.detune.setTargetAtTime(src.baseDetune + cents, t, glide);
+      }
+    },
+    // Fade the note out over "fade" seconds, then stop everything in it
+    release(fade = 0.2) {
+      const t = audio.currentTime;
+      gate.gain.cancelScheduledValues(t);
+      gate.gain.setValueAtTime(gate.gain.value, t);
+      gate.gain.setTargetAtTime(0, t, fade / 3);
+      for (const src of sources) { try { src.stop(t + fade + 0.1); } catch (e) { /* already stopped */ } }
+    },
+    // The same, booked for a time in the future (used when a loop replays a held note)
+    releaseAt(t, fade = 0.2) {
+      gate.gain.setTargetAtTime(0, t, fade / 3);
+      for (const src of sources) { try { src.stop(t + fade + 0.1); } catch (e) { /* already stopped */ } }
+    },
+  };
 }
 
 // ── 12d. Drums ───────────────────────────────────────────────
@@ -1181,6 +1338,14 @@ function checkPluck(id, p, now) {
     let mem = s.mem[id];
     if (!mem || now - mem.seen > FORGET_AFTER) mem = s.mem[id] = { side: 0, at: { ...p }, atTime: now, seen: now, last: 0 };
     mem.seen = now;
+
+    // A finger holding this string: keep the hold going, and don't pluck
+    if (checkHold(s, id, p, d, mem, now)) {
+      if (Math.abs(d) >= DEAD_BAND) mem.side = Math.sign(d);
+      mem.at = { ...p }; mem.atTime = now;
+      continue;
+    }
+
     if (Math.abs(d) < DEAD_BAND) continue;
     const side = Math.sign(d);
 
@@ -1214,6 +1379,8 @@ function pluck(s, u, loudness, fromSide = 1) {
     const order = fromSide > 0 ? notes : [...notes].reverse();
     order.forEach((m, i) => playNote(s.inst, m, loudness * (notes.length > 1 ? 0.6 : 1), t + i * STRUM_GAP));
   }
+  // The looper records it (unless this is the menu's quiet preview)
+  if (!menu.open) captureEvent(drum ? { inst: s.inst, drum, vel: loudness } : { inst: s.inst, notes: fromSide > 0 ? notes : [...notes].reverse(), vel: loudness });
 
   s.wobble = 6 + 18 * loudness;
   s.wobbleAt = performance.now();
@@ -1258,8 +1425,12 @@ function loop() {
   updateMenu(now);
   updateButtonHover(now);
   updateDotHold(now);
+  if (beat.dirty) { beat.dirty = false; showMusic(); }
   plucking(now);
+  updateHolds(now);
   draw();
+  if (capture.on && capture.video) copyToFilm();     // the video gets this frame, before the overlays
+  drawOverlays();
   updatePanel();
 
   const t = performance.now();
@@ -1287,11 +1458,42 @@ function draw() {
 
   for (const s of strings) drawString(s);
   drawPreview();
+  drawAirPad();
   drawBursts();
   drawPops();
-  drawMenu();
   slots.forEach((h, i) => h && drawHand(h, i));
+}
+
+// Everything that's there to help you, not part of the performance: drawn
+// after the frame is copied into a video, so a capture shows only the
+// instrument and your hands.
+function drawOverlays() {
+  if (!started) return;
+  drawBeatLights();
+  drawLoopStatus();
+  drawCaptureStatus();
+  drawFilmGuides();
+  drawMenu();
+  // Hands stay visible on top of an open menu, so you can see where you're pointing
+  if (menu.open) slots.forEach((h, i) => h && drawAim(h.cursor, COLORS.hands[i], h.pinched, h.flash));
   if (mouse.on) drawAim({ x: mouse.x, y: mouse.y }, COLORS.hands[0], mouse.down);
+}
+
+// While a video is being captured, faint lines show what's in frame
+// (a vertical take keeps only the middle of a wide screen)
+function drawFilmGuides() {
+  if (!capture.on || !capture.video || !film) return;
+  const scale = Math.max(film.canvas.width / innerWidth, film.canvas.height / innerHeight);
+  const w = film.canvas.width / scale, h = film.canvas.height / scale;
+  if (w > innerWidth - 4 && h > innerHeight - 4) return;     // the whole screen is in frame
+  const x = (innerWidth - w) / 2, y = (innerHeight - h) / 2;
+  ctx.strokeStyle = COLORS.hands[1];
+  ctx.globalAlpha = 0.5;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([8, 8]);
+  ctx.strokeRect(x, y, w, h);
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
 }
 
 // A string shakes after a pluck, most at the spot you plucked, and settles
@@ -1309,18 +1511,35 @@ function drawString(s) {
   ctx.lineCap = 'round';
   ctx.beginPath();
   const STEPS = 40;
+  // A pulled string bends into a tent with its peak at the pinch.
+  // A held string trembles a little for as long as it's held.
+  const pull = s.pull ? s.pull.d : 0, pullU = s.pull ? s.pull.u : 0.5;
+  const shiver = Object.keys(s.holds).length ? 2.5 * Math.sin(performance.now() / 18) : 0;
   for (let i = 0; i <= STEPS; i++) {
     const u = i / STEPS;
     const w = u < s.wobbleU ? u / s.wobbleU : (1 - u) / (1 - s.wobbleU);   // tent shape
-    const x = lerp(a.x, b.x, u) + nx * amp * w;
-    const y = lerp(a.y, b.y, u) + ny * amp * w;
+    const wp = u < pullU ? u / pullU : (1 - u) / (1 - pullU);
+    const off = amp * w + pull * wp + shiver * Math.sin(Math.PI * u);
+    const x = lerp(a.x, b.x, u) + nx * off;
+    const y = lerp(a.y, b.y, u) + ny * off;
     i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
   }
   ctx.stroke();
 
+  // Where a finger is holding the string: a soft glow
+  for (const h of Object.values(s.holds)) {
+    const q = { x: lerp(a.x, b.x, h.u), y: lerp(a.y, b.y, h.u) };
+    ctx.fillStyle = COLORS.hands[0];
+    ctx.globalAlpha = 0.35 + 0.15 * Math.sin(performance.now() / 90);
+    ctx.beginPath();
+    ctx.arc(q.x, q.y, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
   // Zone marks: a small tick across the string between each pair of notes.
-  // The zone just plucked glows for a moment.
-  if (!doomed) {
+  // The zone just plucked glows for a moment. (Hidden while the string is pulled into a bend.)
+  if (!doomed && !s.pull) {
     const n = zoneCount(s), low = lowEnd(s);
     const P = k => {   // point k of the way from the low end (0) to the high end (1)
       const u = low === 'a' ? k : 1 - k;
@@ -1351,7 +1570,7 @@ function drawString(s) {
   }
 
   // The middle dot: pinch it and let go to open this string's menu
-  if (!doomed) {
+  if (!doomed && !s.pull) {
     const m = mid(a, b);
     ctx.fillStyle = COLORS.room;
     ctx.strokeStyle = menu.s === s ? COLORS.hands[0] : COLORS.dust;
@@ -1362,7 +1581,7 @@ function drawString(s) {
     ctx.stroke();
 
     // The instrument's name, just off the string, on the side away from the menu
-    ctx.font = '600 13px "Bricolage Grotesque", sans-serif';
+    ctx.font = '600 13px "Bricolage Grotesque", "Air Accidentals", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = COLORS.dust;
     const side = ny > 0 ? 1 : -1;    // push the label downward, whichever way the string slopes
@@ -1393,7 +1612,7 @@ function drawString(s) {
 const pops = [];
 function drawPops() {
   const t = performance.now();
-  ctx.font = '600 20px "Bricolage Grotesque", sans-serif';
+  ctx.font = '600 20px "Bricolage Grotesque", "Air Accidentals", sans-serif';
   ctx.textAlign = 'center';
   for (let i = pops.length - 1; i >= 0; i--) {
     const k = (t - pops[i].t) / 900;
@@ -1473,7 +1692,7 @@ function drawHand(h, i) {
 function drawAim(p, color, closed, flash = 0) {
   // Show what a pinch here would grab: a peg first, then a string's middle dot
   const tg = !closed && !menu.open && targetAt(p, false);
-  const target = !tg ? null : tg.kind === 'peg' ? tg.s[tg.end] : tg.kind === 'dot' ? mid(tg.s.a, tg.s.b) : null;
+  const target = !tg || tg.kind === 'button' ? null : targetPos(tg);
   if (target) {
     ctx.strokeStyle = color;
     ctx.lineWidth = 2;
@@ -1510,7 +1729,7 @@ const METER_MAX = 1.2;
 const pct = v => clamp(v / METER_MAX, 0, 1) * 100 + '%';
 
 function updatePanel() {
-  $('fps').textContent = `Hands: ${slots.filter(Boolean).length} · Tracking ${fps} times a second`;
+  $('fps').textContent = `Hands: ${slots.filter(Boolean).length}, tracking ${fps} times a second`;
   slots.forEach((h, i) => {
     const m = $('m' + i);
     const fill = m.querySelector('.fill');
@@ -1556,6 +1775,7 @@ canvas.addEventListener('pointerdown', e => {
   if (!mouse.on) return;
   mouse.x = e.clientX; mouse.y = e.clientY;
   mouse.down = true;
+  mouse.shift = e.shiftKey;     // Shift-drag works the air pad
   pinchStart('mouse', { x: mouse.x, y: mouse.y }, seconds());
 });
 addEventListener('pointerup', () => {
@@ -1592,7 +1812,23 @@ const SCALES = {
 };
 const SCALE_ORDER = Object.keys(SCALES);
 
-const music = { key: 0, scale: 'major', mode: 'notes' };   // key 0 = C, 1 = C♯ ... 11 = B
+const music = { key: 0, scale: 'major', mode: 'notes', follow: false };
+
+// The backing beat's state (Stage 11, section 26). It lives up here because
+// the top bar shows whether the beat is playing from the moment the page loads.
+const beat = {
+  playing: false, pattern: 'boombap', bpm: 90,
+  parts: { kick: false, snare: false, hats: false, bass: false, chords: false },
+  step: 0, nextTime: 0, timer: null, dirty: false,
+  booked: [],                      // recently booked steps and their times, for the lights
+};
+
+// Capture state (Stage 13, section 28), up here because the top bar reads it on load
+const capture = { on: false, video: true, shape: 'landscape', take: null, busy: '' };
+
+// The looper's state (Stage 12, section 27), up here for the same reason
+const rec = { armed: false, on: false, len: 32, snap: true, start: 0, startTime: 0, events: [] };
+const layers = [];   // key 0 = C, 1 = C♯ ... 11 = B
 
 const midiToPitch = m => 440 * Math.pow(2, (m - 69) / 12);
 const noteName = m => NOTE_NAMES[((m % 12) + 12) % 12];
@@ -1636,6 +1872,7 @@ function zoneNotes(s, z) {
   // Drum strings: each zone is a drum, not a note
   const kit = DRUM_KITS[s.inst];
   if (kit) return { drum: kit[z], label: kit[z] };
+  if (music.follow && beat.playing) return followNotes(s, z);     // Stage 12: follow the beat's chords
   if (s.mode === 'chords') {
     const sc = SCALES[s.scale].parent || s.scale;
     const notes = [0, 2, 4].map(k => degree(s, sc, z + k));
@@ -1663,6 +1900,13 @@ function showMusic() {
   $('keyBtn').textContent = 'Key: ' + NOTE_NAMES[music.key];
   $('scaleBtn').textContent = SCALES[music.scale].name;
   $('modeBtn').textContent = music.mode === 'notes' ? 'Single notes' : 'Chords';
+  $('beatBtn').textContent = beat.playing ? 'Beat ●' : 'Beat';
+  $('loopBtn').textContent = layers.length ? 'Loop ●' : 'Loop';
+  $('recBtn').textContent = rec.on ? '● Recording' : rec.armed ? '● Get ready' : '● Rec';
+  $('recBtn').classList.toggle('live', rec.on || rec.armed);
+  $('captureBtn').textContent = capture.on ? '■ Stop capture' : 'Capture';
+  $('captureBtn').classList.toggle('live', capture.on);
+  $('setupsBtn').textContent = 'Setups';
 }
 // Key and Scale have many choices, so they open a panel. Notes/Chords has
 // two, so it just switches. Pressing a button again closes its panel.
@@ -1684,6 +1928,11 @@ const BUTTON_LABELS = {
   keyBtn: () => NOTE_NAMES.map(n => 'Key: ' + n),
   scaleBtn: () => SCALE_ORDER.map(id => SCALES[id].name),
   modeBtn: () => ['Single notes', 'Chords'],
+  beatBtn: () => ['Beat', 'Beat ●'],
+  recBtn: () => ['● Rec', '● Get ready', '● Recording'],
+  loopBtn: () => ['Loop', 'Loop ●'],
+  captureBtn: () => ['Capture', '■ Stop capture'],
+  setupsBtn: () => ['Setups'],
 };
 function fixButtonWidths() {
   if ($('bar').classList.contains('hidden')) return;   // can't measure what isn't shown
@@ -1697,6 +1946,8 @@ function fixButtonWidths() {
   showMusic();   // put the real labels back
 }
 document.fonts.ready.then(fixButtonWidths);
+// Canvas text doesn't ask the browser to load fonts, so load the flat and sharp signs up front
+document.fonts.load('600 16px "Air Accidentals"', '♭♯').then(fixButtonWidths);
 
 // ── 20. The string menu ──────────────────────────────────────
 // Opens beside a string's middle dot. Every option is a box on the canvas.
@@ -1710,7 +1961,7 @@ document.fonts.ready.then(fixButtonWidths);
 // for IDLE_CLOSE seconds.
 const IDLE_CLOSE = 10;
 // kind: 'string' (one string's menu), 'key' or 'scale' (a top-bar panel that sets every string)
-const menu = { open: false, kind: null, s: null, btn: null, items: [], box: null, touched: null, hover: {} };
+const menu = { open: false, kind: null, s: null, btn: null, items: [], box: null, touched: null, hover: {}, locks: {} };
 
 const SCALE_SHORT = { major: 'Major', minor: 'Minor', pentamaj: 'Maj pent', pentamin: 'Min pent', blues: 'Blues', dorian: 'Dorian', hijaz: 'Hijaz' };
 const OCTAVES = [[-1, 'Low'], [0, 'Middle'], [1, 'High']];
@@ -1731,10 +1982,10 @@ function openMenu(s) { showMenu('string', s, null); }
 function openPanel(kind, btn) { showMenu(kind, null, btn); }
 
 function showMenu(kind, s, btn) {
-  Object.assign(menu, { open: true, kind, s, btn, hover: {}, touched: null });   // touched is set from the loop's clock next frame
+  Object.assign(menu, { open: true, kind, s, btn, hover: {}, locks: {}, touched: null });   // touched is set from the loop's clock next frame
   layoutMenu();
 }
-function closeMenu() { Object.assign(menu, { open: false, kind: null, s: null, btn: null, items: [], hover: {} }); }
+function closeMenu() { Object.assign(menu, { open: false, kind: null, s: null, btn: null, items: [], hover: {}, locks: {} }); }
 
 // Build the rows of options, then place the whole menu: beside the string's
 // middle for a string menu, under the button for a top-bar panel
@@ -1746,7 +1997,11 @@ function layoutMenu() {
   } else if (menu.kind === 'scale') {
     rows.push({ title: 'Scale for every string', items: SCALE_ORDER.map(id => ({ label: SCALE_SHORT[id], w: 84, on: () => music.scale === id, act: () => setAll('scale', id) })) });
     rows.push({ title: '', items: [{ label: 'Done', w: 100, quiet: true, act: () => {} }] });
-  } else buildStringRows(s, rows);
+  } else if (menu.kind === 'beat') buildBeatRows(rows);
+  else if (menu.kind === 'loop') buildLoopRows(rows);
+  else if (menu.kind === 'capture') buildCaptureRows(rows);
+  else if (menu.kind === 'setups') buildSetupRows(rows);
+  else buildStringRows(s, rows);
   placeMenu(rows);
 }
 
@@ -1821,7 +2076,7 @@ function placeMenu(rows) {
 }
 
 function menuItemAt(p) {
-  return menu.items.find(it => p.x >= it.x && p.x <= it.x + it.w && p.y >= it.y && p.y <= it.y + it.h) || null;
+  return menu.items.find(it => !it.display && p.x >= it.x && p.x <= it.x + it.w && p.y >= it.y && p.y <= it.y + it.h) || null;
 }
 
 function chooseItem(it) {
@@ -1835,6 +2090,9 @@ function chooseItem(it) {
       layoutMenu();     // the rows can change: drums hide the note settings
       pluck(s, 0.5, 0.35, 1);
     }
+  } else if (kind === 'beat' || kind === 'loop' || kind === 'capture' || kind === 'setups') {
+    // The beat panel stays open: you switch parts on one at a time
+    if (menu.open) layoutMenu();
   } else {
     // A top-bar panel is a single choice: close it, and play the first string as a preview
     closeMenu();
@@ -1852,13 +2110,29 @@ function updateMenu(now) {
   slots.forEach((h, j) => {
     const id = 'hand' + j;
     if (!h || h.pinched) { delete menu.hover[id]; return; }
+
+    // After a hold chooses an option, that spot is locked until the fingertip
+    // moves off it. Choosing often redraws the panel (Play becomes Stop, and so
+    // on), which makes fresh options, and without the lock a resting finger
+    // would start a new hold on the "new" option and choose again, and again:
+    // five downloads from one hover.
+    const lock = menu.locks[id];
+    if (lock) {
+      const p = h.cursor;
+      if (p.x >= lock.x && p.x <= lock.x + lock.w && p.y >= lock.y && p.y <= lock.y + lock.h) { delete menu.hover[id]; menu.touched = now; return; }
+      delete menu.locks[id];
+    }
+
     const it = menuItemAt(h.cursor);
     const hv = menu.hover[id];
     if (!it) { delete menu.hover[id]; return; }
     menu.touched = now;
     if (!hv || hv.it !== it) { menu.hover[id] = { it, since: now }; return; }
-    if (hv.done) return;                  // already chosen: move off it and back to choose again
-    if (now - hv.since >= settings.holdTime) { hv.done = true; chooseItem(it); menu.hover[id] = { it, since: now, done: true }; }
+    if (now - hv.since >= settings.holdTime) {
+      menu.locks[id] = { x: it.x, y: it.y, w: it.w, h: it.h };
+      delete menu.hover[id];
+      chooseItem(it);
+    }
   });
   if (mouse.on) {
     const it = menuItemAt(mouse);
@@ -1888,26 +2162,27 @@ function drawMenu() {
   roundRect(b.x, b.y, b.w, b.h, 14);
   ctx.fill();
 
-  ctx.font = '600 13px "Bricolage Grotesque", sans-serif';
+  ctx.font = '600 13px "Bricolage Grotesque", "Air Accidentals", sans-serif';
   ctx.textAlign = 'left';
   ctx.fillStyle = COLORS.dust;
   for (const t of menu.titles) ctx.fillText(t.text, t.x, t.y);
 
-  ctx.font = '600 16px "Bricolage Grotesque", sans-serif';
+  ctx.font = '600 16px "Bricolage Grotesque", "Air Accidentals", sans-serif';
   ctx.textAlign = 'center';
   const hovered = new Map(Object.values(menu.hover).map(h => [h.it, h]));
   for (const it of menu.items) {
     const on = it.on && it.on(), hv = hovered.get(it);
-    ctx.fillStyle = on ? COLORS.hands[0] : it.danger ? COLORS.room : COLORS.room;
+    ctx.fillStyle = on ? COLORS.hands[0] : COLORS.room;
     roundRect(it.x, it.y, it.w, it.h, 10);
-    ctx.fill();
+    if (!it.display) ctx.fill();      // a display item is just text, like the tempo
     if (hv) {
       ctx.strokeStyle = it.danger ? COLORS.hands[1] : COLORS.bone;
       ctx.lineWidth = 2;
       ctx.stroke();
     }
     ctx.fillStyle = on ? COLORS.room : it.danger ? COLORS.hands[1] : COLORS.bone;
-    ctx.fillText(it.label, it.x + it.w / 2, it.y + it.h / 2 + 6);
+    if (it.left) { ctx.textAlign = 'left'; ctx.fillText(it.label, it.x + 2, it.y + it.h / 2 + 6); ctx.textAlign = 'center'; }
+    else ctx.fillText(it.label, it.x + it.w / 2, it.y + it.h / 2 + 6);
 
     // The dwell ring: fills up while a hand holds still over an option
     if (hv && !hv.done) {
@@ -1997,8 +2272,1225 @@ function dotHoldProgress(s) {
   return best;
 }
 
+// ── 23. Holding a note ───────────────────────────────────────
+// How does the app tell a resting finger from a sweeping one? Speed and
+// time. A fingertip that stays within holdNear pixels of a string, moving
+// slower than holdSlow, for holdAfter seconds, is resting on it. A sweep
+// crosses the string far faster than that, so it plucks instead.
+//
+// What a hold does depends on the instrument (its "hold" in INSTRUMENTS):
+//   'sustain' (violin, organ, voices...): the note keeps sounding until you lift off
+//   'roll' (drums, marimba, oud...): fast repeated hits, like a drumroll or tremolo
+//   none (guitar, piano, bells...): nothing extra, the pluck rings out on its own
+// Slide a held finger along the string and the note follows it.
+// The middle dot is left out: resting there opens the menu instead.
+
+// Called from checkPluck for every pointer and string. Returns true while
+// this pointer is holding this string, so it doesn't pluck it too.
+function checkHold(s, id, p, d, mem, now) {
+  const u = alongOf(s, p);
+  const H = s.holds[id];
+  if (H) {
+    if (Math.abs(d) > settings.holdLeave || u < 0.02 || u > 0.98) {
+      endHold(s, id);
+      // Lifting off isn't a pluck: count the side the finger left by as where it came from
+      mem.side = Math.sign(d) || mem.side;
+      mem.last = now;
+      return false;
+    }
+    H.seen = now;
+    H.u = clamp(u, 0, 0.999);
+    const z = zoneAt(s, H.u);
+    if (z !== H.z) moveHold(s, H, z);
+    return true;
+  }
+
+  const style = INSTRUMENTS[s.inst].hold;
+  if (!style || s.pull) return false;
+  const speed = dist(p, mem.at) / Math.max(now - mem.atTime, 0.008);
+  const resting = Math.abs(d) < settings.holdNear && u > 0.06 && u < 0.94
+    && dist(p, mid(s.a, s.b)) > settings.dotRadius + 4
+    && speed < settings.holdSlow && now - s.born > NEW_STRING_QUIET;
+  if (!resting) { delete s.dwell[id]; return false; }
+
+  const dw = s.dwell[id];
+  if (!dw || now - dw.last > 0.2) { s.dwell[id] = { since: now, last: now }; return false; }
+  dw.last = now;
+  if (now - dw.since < settings.holdAfter) return false;
+  delete s.dwell[id];
+  startHold(s, id, clamp(u, 0, 0.999), now);
+  return true;
+}
+
+function startHold(s, id, u, now) {
+  const H = s.holds[id] = { u, z: zoneAt(s, u), seen: now, voices: [], nextRoll: now };
+  moveHold(s, H, H.z, true);
+}
+
+// Start (or switch to) the note for zone z
+function moveHold(s, H, z, first) {
+  H.z = z;
+  const style = INSTRUMENTS[s.inst].hold;
+  const info = zoneNotes(s, z);
+  if (style === 'sustain') {
+    for (const v of H.voices) v && v.release(0.12);
+    H.voices = info.notes.map(m => playNote(s.inst, m, 0.6, 0, true));
+    endSustain(H.rec);                                   // the looper: close the last held note...
+    H.rec = captureEvent({ inst: s.inst, notes: info.notes, vel: 0.6, held: true });   // ...and open this one
+  } else if (first) H.nextRoll = 0;     // a roll's first hit lands straight away
+  s.flashZone = z;
+  s.wobbleAt = performance.now();
+  s.wobble = 4;
+  const at = { x: lerp(s.a.x, s.b.x, H.u), y: lerp(s.a.y, s.b.y, H.u) };
+  pops.push({ ...at, text: info.label, t: performance.now() });
+}
+
+function endHold(s, id) {
+  const H = s.holds[id];
+  if (!H) return;
+  for (const v of H.voices) v && v.release(INSTRUMENTS[s.inst].sound === 'ensemble' ? 0.5 : 0.25);
+  endSustain(H.rec);
+  delete s.holds[id];
+}
+
+// Runs every frame: play the next hit of each roll, and end holds whose finger has gone
+function updateHolds(now) {
+  for (const s of strings) {
+    for (const id of Object.keys(s.holds)) {
+      const H = s.holds[id];
+      if (now - H.seen > 0.12 || menu.open) { endHold(s, id); continue; }
+      if (INSTRUMENTS[s.inst].hold !== 'roll' || now < H.nextRoll) continue;
+      // A roll: each hit a little softer or louder than the last, like real hands
+      const info = zoneNotes(s, H.z), vel = 0.35 + 0.25 * Math.random();
+      if (info.drum) playDrum(s.inst, info.drum, vel, 0);
+      else info.notes.forEach(m => playNote(s.inst, m, vel * (info.notes.length > 1 ? 0.6 : 1), 0));
+      captureEvent(info.drum ? { inst: s.inst, drum: info.drum, vel } : { inst: s.inst, notes: info.notes, vel });
+      s.wobble = 3 + 4 * vel;
+      s.wobbleAt = performance.now();
+      s.wobbleU = clamp(H.u, 0.1, 0.9);
+      H.nextRoll = Math.max(H.nextRoll + settings.rollGap, now + settings.rollGap * 0.5);
+    }
+  }
+}
+
+// ── 24. Bend and snap ────────────────────────────────────────
+// Pinch a string anywhere along it (away from the pegs and the middle dot)
+// and pull sideways. The string bends toward your hand and the note rises,
+// up to bendMax cents at bendPull pixels. Let go and it snaps back with a
+// twang: the further you pulled, the louder.
+//
+// A bend changes the "detune" of every sound source in the note at once.
+// Detune is in cents, so +100 raises the note by exactly one semitone.
+
+function nearestBody(p, radius) {
+  let best = null, bd = radius;
+  for (const s of strings) {
+    const u = alongOf(s, p), d = Math.abs(sideOf(s, p));
+    if (u < 0.08 || u > 0.92 || d >= bd) continue;
+    if (dist(p, mid(s.a, s.b)) < settings.dotRadius) continue;   // that's the dot
+    bd = d; best = { s, u };
+  }
+  return best;
+}
+
+function startBend(s, u) {
+  for (const id in s.holds) endHold(s, id);
+  const info = zoneNotes(s, zoneAt(s, u));
+  s.pull = { u, d: 0 };
+  if (info.drum) return { voices: [] };
+  const held = INSTRUMENTS[s.inst].hold === 'sustain';
+  const voices = info.notes.map(m => playNote(s.inst, m, 0.5, 0, held));
+  pops.push({ x: lerp(s.a.x, s.b.x, u), y: lerp(s.a.y, s.b.y, u), text: info.label, t: performance.now() });
+  return { voices };
+}
+
+function moveBend(g, p) {
+  if (!strings.includes(g.s)) return;
+  const d = clamp(sideOf(g.s, p), -settings.bendPull, settings.bendPull);
+  g.s.pull = { u: g.u, d };
+  const cents = settings.bendMax * Math.abs(d) / settings.bendPull;
+  for (const v of g.voices) v && v.bend(cents);
+}
+
+function endBend(g) {
+  const s = g.s, pulled = s.pull ? Math.abs(s.pull.d) : 0, side = s.pull && s.pull.d < 0 ? -1 : 1;
+  s.pull = null;
+  for (const v of g.voices) {
+    if (!v) continue;
+    v.bend(0, 0.012);                                         // snap back to pitch
+    if (INSTRUMENTS[s.inst].hold === 'sustain') v.release(0.3);
+  }
+  if (!strings.includes(s)) return;
+  // The twang: a fresh pluck where you let go, louder the further you pulled
+  if (pulled > 20) pluck(s, g.u, clamp(0.3 + 0.7 * pulled / settings.bendPull, 0.3, 1), side);
+}
+
+// ── 25. The air pad ──────────────────────────────────────────
+// Pinch empty air with one hand and drag. One drag, three effects, one per
+// direction away from where you pinched:
+//   down     darker: a lowpass filter closes, cutting the high sounds
+//   up       thinner: a highpass filter opens, cutting the low sounds
+//   sideways echo: more of the mix is fed into a repeating delay
+// The two directions of a drag are measured separately (how far down or
+// up, and how far sideways), so a diagonal drag mixes two effects at once.
+// Let go and everything glides back to normal.
+//
+// The effects sit on the whole mix, between the master volume and the limiter:
+//
+//   master ──► thin (highpass) ──► dark (lowpass) ──► limiter ──► speakers
+//      └──► echo send ──► delay ◄─► feedback (softened each repeat) ──┘ (into thin)
+let pad = null;          // the effect nodes
+let padState = null;     // { from, to, dark, thin, echo } while the pad is in use
+
+function buildAirPad(from, to) {
+  const thin = filterNode('highpass', 20, 0.7);
+  const dark = filterNode('lowpass', 20000, 0.7);
+  from.connect(thin);
+  thin.connect(dark);
+  dark.connect(to);
+
+  // The echo: a delay whose output feeds back into itself, a little softer
+  // and darker each time round, so each repeat fades like a real echo
+  const send = gainNode(0);
+  const delay = audio.createDelay(2);
+  delay.delayTime.value = 0.375;
+  const feedback = gainNode(0.4);
+  const soften = filterNode('lowpass', 3000, 0.5);
+  from.connect(send);
+  send.connect(delay);
+  delay.connect(soften);
+  soften.connect(feedback);
+  feedback.connect(delay);
+  soften.connect(thin);
+  pad = { thin, dark, send, feedback, delay };
+}
+
+function moveAirPad(from, to) {
+  const down = to.y - from.y, side = Math.abs(to.x - from.x), R = settings.padReach;
+  // A small dead zone around the start, so a tiny wobble changes nothing
+  const dark = clamp((down - 20) / R, 0, 1);
+  const thin = clamp((-down - 20) / R, 0, 1);
+  const echo = clamp((side - 30) / R, 0, 1);
+  padState = { from: { ...from }, to: { ...to }, dark, thin, echo };
+  setAirPad(dark, thin, echo, 0.04);
+}
+
+function endAirPad() {
+  if (!padState) return;
+  padState = null;
+  setAirPad(0, 0, 0, 0.12);     // glide back to normal
+}
+
+// Filters are set in a curve, not a straight line, because our ears hear
+// pitch that way: each halving of the cutoff sounds like the same-sized step.
+function setAirPad(dark, thin, echo, glide) {
+  if (!pad) return;
+  const t = audio.currentTime;
+  pad.dark.frequency.setTargetAtTime(20000 * Math.pow(0.018, dark), t, glide);   // 20 kHz down to 360 Hz
+  pad.thin.frequency.setTargetAtTime(20 * Math.pow(60, thin), t, glide);         // 20 Hz up to 1,200 Hz
+  pad.send.gain.setTargetAtTime(echo * 0.7, t, glide);
+  pad.feedback.gain.setTargetAtTime(0.35 + 0.25 * echo, t, glide);
+}
+
+// The pad on screen: a cross at the pinch, labelled, with a line to where you are now
+function drawAirPad() {
+  if (!padState) return;
+  const { from, to, dark, thin, echo } = padState, R = settings.padReach + 30;
+  ctx.strokeStyle = COLORS.dust;
+  ctx.globalAlpha = 0.5;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([4, 8]);
+  ctx.beginPath();
+  ctx.moveTo(from.x - R, from.y); ctx.lineTo(from.x + R, from.y);
+  ctx.moveTo(from.x, from.y - R); ctx.lineTo(from.x, from.y + R);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+
+  // Direction names at the ends of the cross, lit when that effect is on
+  ctx.font = '600 14px "Bricolage Grotesque", "Air Accidentals", sans-serif';
+  ctx.textAlign = 'center';
+  const label = (text, x, y, on) => { ctx.fillStyle = on ? COLORS.hands[0] : COLORS.dust; ctx.fillText(text, x, y); };
+  label('Thinner', from.x, from.y - R - 10, thin > 0);
+  label('Darker', from.x, from.y + R + 22, dark > 0);
+  label('Echo', from.x - R - 40, from.y + 5, echo > 0 && to.x < from.x);
+  label('Echo', from.x + R + 40, from.y + 5, echo > 0 && to.x >= from.x);
+
+  // The live amounts, beside the starting point: the one place your hand never covers
+  const amounts = [['Darker', dark], ['Thinner', thin], ['Echo', echo]].filter(([, k]) => k > 0);
+  ctx.textAlign = to.x >= from.x ? 'right' : 'left';
+  const tx = from.x + (to.x >= from.x ? -14 : 14);
+  ctx.fillStyle = COLORS.hands[0];
+  amounts.forEach(([name, k], i) => ctx.fillText(`${name} ${Math.round(k * 100)}%`, tx, from.y + (to.y >= from.y ? -14 - i * 18 : 26 + i * 18)));
+
+  ctx.strokeStyle = COLORS.hands[0];
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y);
+  ctx.lineTo(to.x, to.y);
+  ctx.stroke();
+  ctx.fillStyle = COLORS.hands[0];
+  dot(from, 5);
+}
+
+// ── 26. Beats ────────────────────────────────────────────────
+// A backing beat: a pattern of 16 steps per bar (each step a sixteenth
+// note), looping. Five parts, switched on one at a time.
+//
+// In a pattern line, each character is one step:
+//   x = hit, X = accented hit (louder), o = open hi-hat, - = rest
+//   bass: 0 = the chord's root note, 3 = its third, 5 = its fifth, 8 = the root an octave up
+// A part can have two lines: they take turns, one bar each.
+//
+// Bass and chords follow a chord progression, one chord per bar, built from
+// the top bar's key and scale. So whatever you play on the strings fits.
+const BEATS = {
+  boombap: { name: 'Boom bap', bpm: 90, swing: 0.12, chords: 'epiano', bass: 'bass',
+    kick: ['X-----x---x-----', 'X-----x-x-----x-'], snare: ['----X-------X---'], hats: ['x-x-x-x-x-x-x-x-'],
+    bassLine: ['0-----0---5-----', '0-----0-8---5---'], stabs: ['x---------x-----'] },
+  house: { name: 'House', bpm: 122, swing: 0, chords: 'organ', bass: 'synth',
+    kick: ['X---X---X---X---'], snare: ['----x-------x---'], hats: ['x-o-x-o-x-o-x-o-'],
+    bassLine: ['--0---0---0---0-', '--0---0---5---8-'], stabs: ['--x--x----x--x--'] },
+  lofi: { name: 'Lo-fi', bpm: 78, swing: 0.16, chords: 'epiano', bass: 'bass',
+    kick: ['X------x--X-----', 'X-------x-X-----'], snare: ['----X-------X---'], hats: ['x-x-x-x-x-x-x-xx'],
+    bassLine: ['0-------3-----5-'], stabs: ['x-------x-------'] },
+  trap: { name: 'Trap', bpm: 140, swing: 0, chords: 'bells', bass: 'bass808',
+    kick: ['X-----X---X--x--', 'X-----X-------x-'], snare: ['--------X-------'], hats: ['xxxxxxxxxxxxxxxx', 'xxxxxxxxxxxxx-xx'],
+    bassLine: ['0-----0---0-----', '0-----5-------8-'], stabs: ['x---------------'] },
+  dembow: { name: 'Reggaeton', bpm: 96, swing: 0, chords: 'synth', bass: 'bass',
+    kick: ['X---X---X---X---'], snare: ['---x--x----x--x-'], hats: ['x-x-x-x-x-x-x-x-'],
+    bassLine: ['0-------0---5---'], stabs: ['x-----x---x-----'] },
+  maqsum: { name: 'Maqsum', bpm: 100, swing: 0, chords: 'qanun', bass: 'bass', kit: 'handdrums',
+    // Maqsum on a darbuka: doum, tek, (rest), tek, doum, (rest), tek, (rest)
+    kick: ['X-------X-------'], snare: ['--X---X-----X---'], hats: ['x-x-x-x-x-x-x-x-'],
+    bassLine: ['0-------0---5---'], stabs: ['x-------x-------'] },
+};
+const BEAT_ORDER = Object.keys(BEATS);
+const PARTS = [['kick', 'Kick'], ['snare', 'Snare'], ['hats', 'Hats'], ['bass', 'Bass'], ['chords', 'Chords']];
+
+// Which drum sound each part uses, for the regular kit and the hand-drum kit
+const KIT_SOUNDS = {
+  drums:     { kick: 'Kick', snare: 'Snare', hat: 'Closed hat', open: 'Open hat' },
+  handdrums: { kick: 'Doum', snare: 'Tek',   hat: 'Ka',         open: 'Slap' },
+};
+// A chord progression for each scale, as scale steps (0 = the key's own chord)
+const PROGRESSIONS = { major: [0, 4, 5, 3], minor: [0, 5, 2, 6], dorian: [0, 3, 0, 6], hijaz: [0, 1, 0, 6] };
+const BEAT_LEVEL = 0.8;            // the beat sits a little under what you play
+
+
+// How long one step lasts: a beat is 60/bpm seconds, and a step is a quarter of a beat
+const stepLength = () => 60 / beat.bpm / 4;
+
+// ── The look-ahead scheduler ──
+// Browser timers (setInterval) are unreliable: when the page is busy drawing
+// or tracking hands, a timer can fire tens of milliseconds late. Notes
+// played straight from a timer would wobble.
+//
+// The audio clock never wobbles. So the timer only plans ahead: every 25 ms
+// it books every step due in the next LOOKAHEAD seconds, each at its exact
+// time on the audio clock. Even if a timer fires late, the notes it books
+// were already booked by an earlier one, with time to spare.
+const LOOKAHEAD = 0.12;    // seconds booked ahead
+const TICK = 25;           // milliseconds between planning runs
+
+function startBeat() {
+  startAudio();
+  if (beat.playing) return;
+  if (!Object.values(beat.parts).some(Boolean)) beat.parts.kick = true;   // never start silent
+  beat.playing = true;
+  beat.step = 0;
+  beat.nextTime = audio.currentTime + 0.06;
+  beat.booked = [];
+  for (const L of layers) { L.offset = 0; L.ready = true; }   // recorded loops restart from their beginning
+  beat.timer = setInterval(planAhead, TICK);
+  planAhead();
+  beat.dirty = true;
+}
+function stopBeat() {
+  if (rec.armed || rec.on) cancelRecording();
+  beat.playing = false;
+  clearInterval(beat.timer);
+  beat.dirty = true;
+}
+
+function planAhead() {
+  if (!beat.playing) return;
+  // If the page stalled for longer than the look-ahead, skip the missed steps
+  // rather than playing them all at once in a burst
+  while (beat.nextTime < audio.currentTime - 0.05) { beat.step++; beat.nextTime += stepLength(); }
+  while (beat.nextTime < audio.currentTime + LOOKAHEAD) {
+    loopBoundary(beat.step, beat.nextTime);       // the looper starts and stops recording on bar lines
+    playStep(beat.step, beat.nextTime);
+    playLayers(beat.step, beat.nextTime);
+    beat.booked.push({ i: beat.step % 16, s: beat.step, t: beat.nextTime });
+    if (beat.booked.length > 32) beat.booked.shift();
+    beat.step++;
+    beat.nextTime += stepLength();
+  }
+}
+
+// Swing: every second sixteenth is pushed a little late, which gives a
+// laid-back, human groove instead of a stiff, machine one.
+function swungTime(step, t) {
+  const B = BEATS[beat.pattern];
+  return step % 2 === 1 ? t + B.swing * stepLength() : t;
+}
+
+function playStep(step, t) {
+  const B = BEATS[beat.pattern], bar = Math.floor(step / 16), i = step % 16;
+  const at = swungTime(i, t);
+  const line = lines => lines[bar % lines.length][i];
+  const kit = B.kit || 'drums', K = KIT_SOUNDS[kit];
+  const vel = ch => (ch === 'X' ? 0.95 : 0.65) * BEAT_LEVEL;
+
+  if (beat.parts.kick)  { const c = line(B.kick);  if (c !== '-') playDrum(kit, K.kick, vel(c), at); }
+  if (beat.parts.snare) { const c = line(B.snare); if (c !== '-') playDrum(kit, K.snare, vel(c), at); }
+  if (beat.parts.hats)  { const c = line(B.hats);  if (c !== '-') playDrum(kit, c === 'o' ? K.open : K.hat, (i % 4 === 0 ? 0.6 : 0.4) * BEAT_LEVEL, at); }
+
+  const chord = chordForBar(bar);
+  if (beat.parts.bass) {
+    const c = line(B.bassLine);
+    if (c !== '-') {
+      const offset = { 0: 0, 3: 2, 5: 4, 8: 7 }[c] || 0;          // scale steps up from the chord's root
+      playNote(B.bass, beatNote(chord + offset) - 12, 0.75 * BEAT_LEVEL, at);
+    }
+  }
+  if (beat.parts.chords && line(B.stabs) !== '-') {
+    [0, 2, 4].forEach((k, n) => playNote(B.chords, beatNote(chord + k), 0.45 * BEAT_LEVEL, at + n * 0.006));
+  }
+}
+
+// This bar's chord, as a scale step. The progression loops every 4 bars.
+function chordForBar(bar) {
+  const parent = SCALES[music.scale].parent || music.scale;
+  const prog = PROGRESSIONS[parent] || PROGRESSIONS.major;
+  return prog[bar % prog.length];
+}
+// A scale step as a MIDI note, in the top bar's key and the parent scale
+function beatNote(d) {
+  const parent = SCALES[music.scale].parent || music.scale;
+  return degree({ key: music.key, oct: 0 }, parent, d);
+}
+
+// Where the beat is right now, as a step from 0 to 15 (or -1 when stopped)
+// (The latest booked step whose time has come. Reading the bookings, not
+// working it out from the tempo, keeps the lights right when the tempo changes.)
+function currentStep() {
+  if (!beat.playing || !audio) return -1;
+  let cur = -1;
+  for (const b of beat.booked) if (b.t <= audio.currentTime) cur = b.i;
+  return cur;
+}
+
+// The beat lights and the looper status sit in the top left. On a narrow
+// window the top bar reaches that far, so they move down below it.
+function statusDrop() {
+  const rects = [...document.querySelectorAll('#bar button')].map(b => b.getBoundingClientRect());
+  if (!rects.length) return 0;
+  const left = Math.min(...rects.map(r => r.left)), bottom = Math.max(...rects.map(r => r.bottom));
+  return left < 330 ? bottom + 4 : 0;          // 330 px: the width of the lights and their caption. (The bar can wrap onto two rows.)
+}
+
+// 16 lights in the top left: the current step glows, and every fourth light is bigger (the beats)
+function drawBeatLights() {
+  if (!beat.playing) return;
+  const cur = currentStep();
+  for (let i = 0; i < 16; i++) {
+    ctx.fillStyle = i === cur ? COLORS.hands[0] : COLORS.dust;
+    ctx.globalAlpha = i === cur ? 1 : 0.35;
+    dot({ x: 24 + i * 16 + Math.floor(i / 4) * 6, y: 34 + statusDrop() }, i % 4 === 0 ? 5 : 3.5);
+  }
+  ctx.globalAlpha = 1;
+  ctx.font = '600 13px "Bricolage Grotesque", "Air Accidentals", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = COLORS.dust;
+  ctx.fillText(`${BEATS[beat.pattern].name} at ${beat.bpm} BPM`, 24, 60 + statusDrop());
+}
+
+// The beat panel: pattern, parts, tempo, play/stop
+function buildBeatRows(rows) {
+  rows.push({ title: 'Pattern', items: BEAT_ORDER.map(id => ({
+    label: BEATS[id].name, w: 100, on: () => beat.pattern === id,
+    act: () => { beat.pattern = id; beat.bpm = BEATS[id].bpm; },
+  })) });
+  rows.push({ title: 'Parts: switch on one at a time', items: PARTS.map(([id, label]) => ({
+    label, w: 84, on: () => beat.parts[id],
+    act: () => { beat.parts[id] = !beat.parts[id]; if (beat.parts[id] && !beat.playing) startBeat(); },
+  })) });
+  rows.push({ title: 'Tempo', items: [
+    { label: '−10', w: 56, act: () => { beat.bpm = clamp(beat.bpm - 10, 50, 180); } },
+    { label: '−1', w: 48, act: () => { beat.bpm = clamp(beat.bpm - 1, 50, 180); } },
+    { label: `${beat.bpm} BPM`, w: 90, display: true, act: () => {} },
+    { label: '+1', w: 48, act: () => { beat.bpm = clamp(beat.bpm + 1, 50, 180); } },
+    { label: '+10', w: 56, act: () => { beat.bpm = clamp(beat.bpm + 10, 50, 180); } },
+  ] });
+  rows.push({ title: '', items: [
+    { label: beat.playing ? 'Stop' : 'Play', w: 100, on: () => beat.playing, act: () => { beat.playing ? stopBeat() : startBeat(); } },
+    { gap: 24 },
+    { label: 'Done', w: 100, act: () => { closeMenu(); } },
+  ] });
+}
+
+$('beatBtn').addEventListener('click', () => togglePanel('beat', $('beatBtn')));
+// With a keyboard: the space bar starts and stops the beat
+addEventListener('keydown', e => {
+  if (e.code !== 'Space' || !started || e.target.tagName === 'INPUT') return;
+  e.preventDefault();
+  beat.playing ? stopBeat() : startBeat();
+});
+
+// ── 27. The looper ───────────────────────────────────────────
+// Records what you play over the beat, then plays it back on every loop, so
+// you can stack layers.
+//
+// What a loop needs to remember about each sound ("event"):
+//   inst    which instrument
+//   notes   which notes (or drum: which drum)
+//   vel     how loud
+//   pos     where in the loop, counted in beat steps (sixteenths), not
+//           seconds. That way a layer stays in time if you change tempo.
+//   dur     for a held note: how many steps it lasted
+//
+// Recording always starts and stops exactly on a bar line, so layers line
+// up with the beat and with each other. Arm it, and it waits for the next bar.
+//
+// Snap: each sound's position is rounded to the nearest step, which tidies
+// up timing. Off, it keeps your exact timing, swing and all.
+const MAX_LAYERS = 6;
+const loopStats = { replayed: 0 };   // for testing: how many sounds the layers have replayed
+
+function armRecording() {
+  if (layers.length >= MAX_LAYERS) { toast(`${MAX_LAYERS} layers is the limit. Delete one first.`); return; }
+  if (!beat.playing) startBeat();           // a loop needs a steady clock
+  Object.assign(rec, { armed: true, on: false, events: [] });
+  beat.dirty = true;
+}
+function cancelRecording() {
+  Object.assign(rec, { armed: false, on: false, events: [] });
+  beat.dirty = true;
+}
+
+// Called by the scheduler for every step it books, before it plays the step
+function loopBoundary(step, t) {
+  if (rec.armed && step % 16 === 0) {
+    Object.assign(rec, { armed: false, on: true, start: step, startTime: t, events: [] });
+    beat.dirty = true;
+  } else if (rec.on && step === rec.start + rec.len) finishRecording(t);
+}
+
+// Note down one sound. Returns the event, so a held note can be given its length later.
+function captureEvent(ev) {
+  if (!rec.on || !audio) return null;
+  const t = audio.currentTime;
+  let pos = (t - rec.startTime) / stepLength();
+  if (pos < -0.5 || pos >= rec.len) return null;          // before the bar line, or after the end
+  if (rec.snap) pos = Math.round(pos) % rec.len;
+  ev.pos = Math.max(0, pos);
+  if (ev.held) ev.t0 = t;
+  rec.events.push(ev);
+  return ev;
+}
+// A held note has ended: record how long it lasted, in steps
+function endSustain(ev) {
+  if (!ev || ev.dur !== undefined || !audio) return;
+  let dur = (audio.currentTime - ev.t0) / stepLength();
+  if (rec.snap) dur = Math.max(1, Math.round(dur));
+  ev.dur = Math.min(dur, rec.len - ev.pos);
+}
+
+function finishRecording(t) {
+  for (const ev of rec.events) if (ev.held && ev.dur === undefined) ev.dur = Math.max(1, rec.len - ev.pos);   // still held at the end
+  if (rec.events.length) {
+    // File each event under its step, so playback only looks at one step's sounds at a time
+    const buckets = Array.from({ length: rec.len }, () => []);
+    for (const ev of rec.events) buckets[Math.floor(ev.pos)].push(ev);
+    const names = [...new Set(rec.events.map(e => INSTRUMENTS[e.inst].name))];
+    layers.push({ id: Date.now(), len: rec.len, offset: rec.start, buckets, ready: false, muted: false,
+                  name: names.slice(0, 3).join(', ') + (names.length > 3 ? '…' : ''), count: rec.events.length });
+    toast(`Layer ${layers.length} recorded`);
+    beat.dirty = true;
+  } else toast('Nothing was played, so no layer was made');
+  Object.assign(rec, { armed: false, on: false, events: [] });
+  beat.dirty = true;
+  if (menu.open && menu.kind === 'loop') layoutMenu();
+}
+
+// Called by the scheduler for every step: play each layer's sounds for this step.
+// A brand-new layer skips its first time round, because you just played it live.
+function playLayers(step, t) {
+  for (const L of layers) {
+    if (!L.ready) { if (step >= L.offset + L.len) L.ready = true; else continue; }
+    if (L.muted) continue;
+    playLayerStep(L, (((step - L.offset) % L.len) + L.len) % L.len, t);
+  }
+}
+
+// Play one layer's sounds for step p of the layer (also used to render stems)
+function playLayerStep(L, p, t) {
+  for (const ev of L.buckets[p]) {
+    loopStats.replayed++;
+    const at = swungTime(p % 16, t) + (ev.pos - p) * stepLength();
+    if (ev.drum) playDrum(ev.inst, ev.drum, ev.vel, at);
+    else if (ev.held) {
+      const end = at + ev.dur * stepLength();
+      for (const m of ev.notes) { const v = playNote(ev.inst, m, ev.vel, at, true); v && v.releaseAt(end, 0.2); }
+    } else ev.notes.forEach((m, i) => playNote(ev.inst, m, ev.vel * (ev.notes.length > 1 ? 0.6 : 1), at + i * STRUM_GAP));
+  }
+}
+
+// ── 27a. Follow chords ──
+// The beat changes chord every bar. With "follow chords" on, every string
+// is retuned to the chord of the moment: each zone plays one of that
+// chord's notes (root, third, fifth, then up an octave and round again).
+// In chords mode, each zone plays the whole chord, a little higher each zone.
+// So anywhere you sweep fits what the beat is doing.
+function currentBar() {
+  let bar = 0;
+  for (const b of beat.booked) if (audio && b.t <= audio.currentTime) bar = Math.floor(b.s / 16);
+  return bar;
+}
+function followNotes(s, z) {
+  const parent = SCALES[music.scale].parent || music.scale;
+  const root = chordForBar(currentBar());
+  const tone = k => degree({ key: music.key, oct: s.oct }, parent, root + [0, 2, 4][k % 3] + 7 * Math.floor(k / 3));
+  if (s.mode === 'chords') {
+    const notes = [z, z + 1, z + 2].map(tone);
+    return { notes, label: chordName([tone(0), tone(1), tone(2)]) };
+  }
+  const m = tone(z);
+  return { notes: [m], label: noteName(m) };
+}
+
+// ── 27b. The loop panel and status ──
+function buildLoopRows(rows) {
+  const LEN = [[16, '1 bar'], [32, '2 bars'], [64, '4 bars']];
+  rows.push({ title: 'Loop length', items: [
+    ...LEN.map(([n, label]) => ({ label, w: 84, on: () => rec.len === n, act: () => { if (!rec.on) rec.len = n; } })),
+    { gap: 16 },
+    { label: rec.snap ? 'Snap: on' : 'Snap: off', w: 104, on: () => rec.snap, act: () => { rec.snap = !rec.snap; } },
+    { label: music.follow ? 'Follow chords: on' : 'Follow chords: off', w: 170, on: () => music.follow, act: () => { music.follow = !music.follow; } },
+  ] });
+  rows.push({ title: '', items: [
+    { label: rec.on ? 'Recording…' : rec.armed ? 'Get ready…' : 'Record layer', w: 150, danger: !rec.on && !rec.armed, on: () => rec.on || rec.armed,
+      // Arming closes the panel: strings don't play while a menu is open, and your hands are needed
+      act: () => { if (rec.on || rec.armed) cancelRecording(); else { armRecording(); closeMenu(); } } },
+    { label: 'Undo last', w: 110, act: () => { layers.pop(); beat.dirty = true; } },
+    { gap: 16 },
+    { label: 'Done', w: 100, act: () => { closeMenu(); } },
+  ] });
+  layers.forEach((L, i) => rows.push({ title: i === 0 ? 'Layers' : '', tight: true, items: [
+    { label: `${i + 1}. ${L.name}`, w: 260, display: true, left: true, act: () => {} },
+    { label: L.muted ? 'Unmute' : 'Mute', w: 90, on: () => L.muted, act: () => { L.muted = !L.muted; } },
+    { label: 'Delete', w: 90, danger: true, act: () => { layers.splice(layers.indexOf(L), 1); beat.dirty = true; } },
+  ] }));
+}
+
+// Under the beat lights: what the looper is doing
+function drawLoopStatus() {
+  const lines = [];
+  if (rec.armed) lines.push(['Get ready: recording starts at the next bar', COLORS.hands[0]]);
+  if (rec.on && audio) {
+    const done = clamp(Math.floor((audio.currentTime - rec.startTime) / stepLength()), 0, rec.len);
+    lines.push([`Recording: ${Math.ceil((rec.len - done) / 4)} beats left`, COLORS.hands[1]]);
+  }
+  if (layers.length) lines.push([`${layers.length} layer${layers.length > 1 ? 's' : ''} looping`, COLORS.dust]);
+  if (music.follow && beat.playing) {
+    const parent = SCALES[music.scale].parent || music.scale, root = chordForBar(currentBar());
+    lines.push([`Following ${chordName([0, 2, 4].map(k => degree({ key: music.key, oct: 0 }, parent, root + k)))}`, COLORS.dust]);
+  }
+  ctx.font = '600 13px "Bricolage Grotesque", "Air Accidentals", sans-serif';
+  ctx.textAlign = 'left';
+  const drop = statusDrop();
+  lines.forEach(([text, color], i) => {
+    ctx.fillStyle = color;
+    if (color === COLORS.hands[1]) dot({ x: 29, y: 80 + drop + i * 18 }, 5);    // a red recording light
+    ctx.fillText(text, color === COLORS.hands[1] ? 40 : 24, 84 + drop + i * 18);
+  });
+}
+
+$('loopBtn').addEventListener('click', () => togglePanel('loop', $('loopBtn')));
+// The Rec button: one press arms a recording (it starts on the next bar),
+// another press while waiting or recording cancels it
+$('recBtn').addEventListener('click', () => {
+  if (rec.on || rec.armed) cancelRecording(); else armRecording();
+  if (menu.open && menu.kind === 'loop') layoutMenu();
+});
+
+// ── 28. Capture: video, sound and stems ──────────────────────
+// Three ways to keep what you play:
+//
+// 1. Video with sound. The browser's MediaRecorder films a stream of
+//    pictures and a stream of sound together.
+//      • Pictures: a hidden "film" canvas, 1920×1080 (landscape) or 1080×1920
+//        (vertical). Every frame, the stage is copied onto it, cropped to fit.
+//        Only the canvas is filmed, so the top bar and panels stay out.
+//      • Sound: the end of the sound path (after the limiter) is fed into a
+//        stream the recorder can use.
+//    MP4 where the browser can make it, WebM otherwise.
+//
+// 2. Sound. At the same time, an "audio worklet" (a tiny program that runs
+//    inside the sound engine) copies every sample that reaches the speakers.
+//    That's the full-quality sound, saved as WAV, or squeezed into an MP3.
+//
+// 3. Stems. Each beat part and each loop layer, rendered alone into its own
+//    WAV file, all exactly 4 bars long so they line up in a music app.
+//    They're rendered offline: the sound engine runs flat out, faster than
+//    real time, into memory instead of the speakers.
+
+const MP3_ENCODER = 'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js';   // lamejs, LGPL-3.0, loaded only when you save an MP3
+const FILM_SIZE = { landscape: [1920, 1080], vertical: [1080, 1920] };
+const MAX_CAPTURE = 10 * 60;       // seconds: a take stops itself after 10 minutes
+let film = null;                    // { canvas, ctx } for the video
+let tap = null;                     // { node, stream } where sound is taken from
+
+// Set up the taps on the sound path, once
+async function ensureTaps() {
+  if (tap) return tap;
+  startAudio();
+  const code = `
+    class Tap extends AudioWorkletProcessor {
+      constructor() { super(); this.on = false; this.port.onmessage = e => { this.on = e.data; }; }
+      process(inputs) {
+        const ch = inputs[0];
+        if (this.on && ch.length) this.port.postMessage([ch[0].slice(), (ch[1] || ch[0]).slice()]);
+        return true;
+      }
+    }
+    registerProcessor('tap', Tap);`;
+  const dest = audio.createMediaStreamDestination();
+  limiter.connect(dest);
+  let node = null;
+  try {
+    const url = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
+    await audio.audioWorklet.addModule(url);
+    node = new AudioWorkletNode(audio, 'tap', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] });
+    node.port.onmessage = e => { if (capture.on && capture.pcm) { capture.pcm[0].push(e.data[0]); capture.pcm[1].push(e.data[1]); } };
+    limiter.connect(node);
+    node.connect(gainNode(0, audio.destination));     // a worklet only runs if it leads somewhere; this leads to silence
+  } catch (err) {
+    // Some browsers refuse the worklet on a page opened straight from a file.
+    // Then the sound is recorded a second way (below) and decoded afterwards.
+    console.warn('Sound tap unavailable, using the fallback', err);
+  }
+  return (tap = { node, stream: dest.stream });
+}
+
+// The fallback when there's no worklet: record the sound alone (compressed),
+// then decode it back into samples when the take ends
+function startSoundRecorder() {
+  const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+  const r = new MediaRecorder(tap.stream, type ? { mimeType: type, audioBitsPerSecond: 256000 } : undefined);
+  capture.soundChunks = [];
+  r.ondataavailable = e => { if (e.data.size) capture.soundChunks.push(e.data); };
+  r.start(1000);
+  return r;
+}
+async function decodeSound(r) {
+  await new Promise(res => { r.onstop = res; r.stop(); });
+  const buf = await audio.decodeAudioData(await new Blob(capture.soundChunks).arrayBuffer());
+  return [buf.getChannelData(0), buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0)];
+}
+
+function pickVideoType() {
+  const types = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4',
+                 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  return types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+}
+
+async function startCapture() {
+  if (capture.on) return;
+  await ensureTaps();
+  Object.assign(capture, { on: true, take: null, started: audio.currentTime, pcm: [[], []], chunks: [], recorder: null, soundRecorder: null });
+  if (tap.node) tap.node.port.postMessage(true);
+  else capture.soundRecorder = startSoundRecorder();
+  if (capture.video) {
+    const [w, h] = FILM_SIZE[capture.shape];
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    film = { canvas: c, ctx: c.getContext('2d') };
+    copyToFilm();
+    const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...tap.stream.getAudioTracks()]);
+    const type = pickVideoType();
+    const r = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8e6 });
+    r.ondataavailable = e => { if (e.data.size) capture.chunks.push(e.data); };
+    r.start(1000);
+    capture.recorder = r;
+    capture.videoType = r.mimeType || type;
+  }
+  capture.timer = setTimeout(() => stopCapture(), MAX_CAPTURE * 1000);
+  beat.dirty = true;
+}
+
+async function stopCapture() {
+  if (!capture.on) return;
+  capture.on = false;
+  clearTimeout(capture.timer);
+  if (tap.node) tap.node.port.postMessage(false);
+  const seconds = audio.currentTime - capture.started;
+  const sound = capture.soundRecorder ? await decodeSound(capture.soundRecorder) : joinPcm(capture.pcm);
+  let video = null;
+  if (capture.recorder) {
+    const r = capture.recorder;
+    await new Promise(res => { r.onstop = res; r.stop(); });
+    video = new Blob(capture.chunks, { type: capture.videoType });
+  }
+  capture.take = { video, pcm: sound, seconds, rate: audio.sampleRate, videoType: capture.videoType };
+  capture.pcm = null;
+  beat.dirty = true;
+  toast('Take captured. Open Capture to save it.');
+  openPanel('capture', $('captureBtn'));
+}
+
+// The worklet sends sound in tiny pieces (128 samples each). Join them up.
+function joinPcm([l, r]) {
+  const n = l.reduce((a, x) => a + x.length, 0), L = new Float32Array(n), Rr = new Float32Array(n);
+  let o = 0;
+  for (let i = 0; i < l.length; i++) { L.set(l[i], o); Rr.set(r[i], o); o += l[i].length; }
+  return [L, Rr];
+}
+
+// Copy the stage onto the film canvas, cropped to fill it ("cover"), centred
+function copyToFilm() {
+  if (!film) return;
+  const { canvas: c, ctx: f } = film, sw = canvas.width, sh = canvas.height;
+  const scale = Math.max(c.width / sw, c.height / sh);
+  const w = c.width / scale, h = c.height / scale;
+  f.fillStyle = COLORS.room;
+  f.fillRect(0, 0, c.width, c.height);
+  f.drawImage(canvas, (sw - w) / 2, (sh - h) / 2, w, h, 0, 0, c.width, c.height);
+}
+
+// ── Files ──
+// WAV: a short header that says "16-bit, stereo, this many samples a second",
+// then every sample as a whole number from -32768 to 32767, left and right in turn.
+function wavFile([L, Rr], rate) {
+  const n = L.length, buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf);
+  const text = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  text(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); text(8, 'WAVE');
+  text(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
+  text(36, 'data'); v.setUint32(40, n * 4, true);
+  for (let i = 0, o = 44; i < n; i++, o += 4) {
+    v.setInt16(o, clamp(L[i], -1, 1) * 32767, true);
+    v.setInt16(o + 2, clamp(Rr[i], -1, 1) * 32767, true);
+  }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+
+// MP3: much smaller than WAV, by leaving out detail the ear doesn't notice.
+// The encoder (lamejs) is downloaded the first time you need it.
+let lameLoading = null;
+function loadLame() {
+  if (window.lamejs) return Promise.resolve();
+  return lameLoading || (lameLoading = new Promise((ok, fail) => {
+    const el = document.createElement('script');
+    el.src = MP3_ENCODER; el.onload = ok; el.onerror = () => { lameLoading = null; fail(new Error('could not load the MP3 encoder')); };
+    document.head.appendChild(el);
+  }));
+}
+async function mp3File([L, Rr], rate, onProgress) {
+  await loadLame();
+  const enc = new lamejs.Mp3Encoder(2, rate, 192);
+  const toInt = (a, s, e) => { const out = new Int16Array(e - s); for (let i = s; i < e; i++) out[i - s] = clamp(a[i], -1, 1) * 32767; return out; };
+  const parts = [], CHUNK = 1152 * 40;
+  for (let s = 0; s < L.length; s += CHUNK) {
+    const e = Math.min(L.length, s + CHUNK);
+    const out = enc.encodeBuffer(toInt(L, s, e), toInt(Rr, s, e));
+    if (out.length) parts.push(new Uint8Array(out));
+    onProgress && onProgress(e / L.length);
+    await new Promise(r => setTimeout(r, 0));      // let the page breathe, so playing doesn't stutter
+  }
+  const end = enc.flush();
+  if (end.length) parts.push(new Uint8Array(end));
+  return new Blob(parts, { type: 'audio/mpeg' });
+}
+
+function download(blob, ext) {
+  const d = new Date(), pad = n => String(n).padStart(2, '0');
+  const name = `air-strings-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.${ext}`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  return name;
+}
+
+async function saveTake(kind) {
+  const T = capture.take;
+  if (!T) return;
+  try {
+    if (kind === 'video') toast('Saved ' + download(T.video, T.videoType.startsWith('video/mp4') ? 'mp4' : 'webm'));
+    if (kind === 'wav') toast('Saved ' + download(wavFile(T.pcm, T.rate), 'wav'));
+    if (kind === 'mp3') {
+      if (capture.busy) return;          // one at a time
+      capture.busy = 'Making the MP3…';
+      const blob = await mp3File(T.pcm, T.rate, k => { capture.busy = `Making the MP3… ${Math.round(k * 100)}%`; });
+      toast('Saved ' + download(blob, 'mp3'));
+    }
+  } catch (err) { console.error(err); toast('Could not save: ' + err.message); }
+  capture.busy = '';
+}
+
+// ── Stems, rendered offline ──
+// The trick: for a moment, point the whole sound engine (audio, master,
+// reverb, instrument buses) at an OfflineAudioContext, book every note of
+// the part into it, then point everything back. All of that happens in one
+// go, before anything else on the page runs, so live playing is never
+// affected. Then the offline context renders, faster than real time.
+const STEM_BARS = 4;
+const TAIL = 2.5;                  // seconds after the last bar, so reverb and long notes can ring out
+
+function renderOffline(seconds, book) {
+  const saved = { audio, master, reverbIn, limiter, noiseBuffer, buses: { ...buses } };
+  const off = new OfflineAudioContext(2, Math.ceil(seconds * audio.sampleRate), audio.sampleRate);
+  for (const k in buses) delete buses[k];
+  audio = off;
+  noiseBuffer = null;
+  master = off.createGain();
+  master.gain.value = 0.45;
+  master.connect(off.destination);
+  const reverb = off.createConvolver();
+  reverb.buffer = makeRoom(off, ROOM_SECONDS);
+  reverbIn = gainNode(REVERB_AMOUNT);
+  reverbIn.connect(reverb);
+  reverb.connect(master);
+  limiter = null;
+  try { book(); }
+  finally {
+    ({ audio, master, reverbIn, limiter, noiseBuffer } = saved);
+    for (const k in buses) delete buses[k];
+    Object.assign(buses, saved.buses);
+  }
+  return off.startRendering();
+}
+
+// Which stems there are right now: each beat part that's on, each layer that isn't muted, and the full mix
+function stemJobs() {
+  const jobs = [];
+  for (const [id, label] of PARTS) if (beat.parts[id]) jobs.push({ name: `Beat ${label}`, parts: { [id]: true }, layers: [] });
+  layers.forEach((L, i) => { if (!L.muted) jobs.push({ name: `Layer ${i + 1} ${L.name}`, parts: {}, layers: [L] }); });
+  if (jobs.length > 1) jobs.push({ name: 'Full mix', parts: { ...beat.parts }, layers: layers.filter(L => !L.muted) });
+  return jobs;
+}
+
+async function exportStems() {
+  const jobs = stemJobs();
+  if (!jobs.length) { toast('Nothing to export yet: switch on a beat part or record a layer'); return; }
+  startAudio();
+  const steps = STEM_BARS * 16, seconds = steps * stepLength() + TAIL, files = [];
+  for (let j = 0; j < jobs.length; j++) {
+    capture.busy = `Rendering stem ${j + 1} of ${jobs.length}…`;
+    const job = jobs[j];
+    const rendered = await renderOffline(seconds, () => {
+      const parts = beat.parts;
+      beat.parts = { kick: false, snare: false, hats: false, bass: false, chords: false, ...job.parts };
+      try {
+        for (let step = 0; step < steps; step++) {
+          const t = 0.02 + step * stepLength();
+          playStep(step, t);
+          for (const L of job.layers) playLayerStep(L, step % L.len, t);
+        }
+      } finally { beat.parts = parts; }
+    });
+    const wav = await wavFile([rendered.getChannelData(0), rendered.getChannelData(1)], rendered.sampleRate).arrayBuffer();
+    files.push({ name: `${String(j + 1).padStart(2, '0')} ${job.name.replace(/[^\w ,.-]/g, '')}.wav`, bytes: new Uint8Array(wav) });
+    await new Promise(r => setTimeout(r, 0));
+  }
+  const info = `Air Strings stems\n\nTempo: ${beat.bpm} BPM\nKey: ${NOTE_NAMES[music.key]} ${SCALES[music.scale].name}\n` +
+    `Beat: ${BEATS[beat.pattern].name}\nLength: ${STEM_BARS} bars, plus ${TAIL} s for the last notes to ring out\n\n` +
+    `Every file starts at the same moment, so they line up when dropped in at the start of a track.\n`;
+  files.push({ name: 'README.txt', bytes: new TextEncoder().encode(info) });
+  const name = download(zipFile(files), 'zip');
+  capture.busy = '';
+  toast(`Saved ${jobs.length} stems in ${name}`);
+  return files;
+}
+
+// A zip file, stored without compression (WAV barely compresses anyway).
+// Each file gets a small header with its name, size and a checksum (CRC-32),
+// and a list of all files goes at the end.
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+function crc32(bytes) { let c = 0xFFFFFFFF; for (const b of bytes) c = CRC_TABLE[(c ^ b) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipFile(files) {
+  const enc = new TextEncoder(), local = [], central = [];
+  let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = crc32(f.bytes), size = f.bytes.length;
+    const head = new DataView(new ArrayBuffer(30));
+    head.setUint32(0, 0x04034b50, true); head.setUint16(4, 20, true); head.setUint16(6, 0x0800, true);   // 0x0800: names are UTF-8
+    head.setUint32(14, crc, true); head.setUint32(18, size, true); head.setUint32(22, size, true); head.setUint16(26, name.length, true);
+    local.push(new Uint8Array(head.buffer), name, f.bytes);
+    const dir = new DataView(new ArrayBuffer(46));
+    dir.setUint32(0, 0x02014b50, true); dir.setUint16(4, 20, true); dir.setUint16(6, 20, true); dir.setUint16(8, 0x0800, true);
+    dir.setUint32(16, crc, true); dir.setUint32(20, size, true); dir.setUint32(24, size, true); dir.setUint16(28, name.length, true);
+    dir.setUint32(42, offset, true);
+    central.push(new Uint8Array(dir.buffer), name);
+    offset += 30 + name.length + size;
+  }
+  const dirSize = central.reduce((a, x) => a + x.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, dirSize, true); end.setUint32(16, offset, true);
+  return new Blob([...local, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+}
+
+// ── The capture panel and status ──
+function buildCaptureRows(rows) {
+  const T = capture.take;
+  rows.push({ title: 'Capture', items: [
+    { label: 'Video + sound', w: 140, on: () => capture.video, act: () => { if (!capture.on) capture.video = true; } },
+    { label: 'Sound only', w: 120, on: () => !capture.video, act: () => { if (!capture.on) capture.video = false; } },
+    { gap: 16 },
+    ...(capture.video ? [
+      { label: 'Landscape', w: 110, on: () => capture.shape === 'landscape', act: () => { if (!capture.on) capture.shape = 'landscape'; } },
+      { label: 'Vertical', w: 100, on: () => capture.shape === 'vertical', act: () => { if (!capture.on) capture.shape = 'vertical'; } },
+    ] : []),
+  ] });
+  rows.push({ title: '', items: [
+    // Starting closes the panel, so your hands are free to play. Stop with the top-bar button.
+    { label: capture.on ? 'Stop' : 'Start capturing', w: 170, danger: !capture.on, on: () => capture.on,
+      act: () => { if (capture.on) stopCapture(); else { closeMenu(); startCapture(); } } },
+    { gap: 16 },
+    { label: 'Done', w: 100, act: () => { closeMenu(); } },
+  ] });
+  if (T) rows.push({ title: `Your take: ${Math.round(T.seconds)} seconds`, items: [
+    ...(T.video ? [{ label: T.videoType.startsWith('video/mp4') ? 'Save MP4' : 'Save WebM', w: 120, act: () => saveTake('video') }] : []),
+    { label: 'Save WAV', w: 110, act: () => saveTake('wav') },
+    { label: 'Save MP3', w: 110, act: () => saveTake('mp3') },
+  ] });
+  rows.push({ title: `Stems: each beat part and layer as its own WAV, ${STEM_BARS} bars`, items: [
+    { label: 'Export stems', w: 150, act: () => exportStems() },
+  ] });
+}
+
+function drawCaptureStatus() {
+  const text = capture.busy || (capture.on && audio ? `Capturing ${fmtTime(audio.currentTime - capture.started)}` : '');
+  if (!text) return;
+  ctx.font = '600 15px "Bricolage Grotesque", "Air Accidentals", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = COLORS.hands[1];
+  if (capture.on) dot({ x: innerWidth / 2 - ctx.measureText(text).width / 2 - 12, y: innerHeight - 31 }, 5);
+  ctx.fillText(text, innerWidth / 2, innerHeight - 26);
+}
+const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+// The top-bar button: opens the panel, or stops a capture in progress
+$('captureBtn').addEventListener('click', () => {
+  if (capture.on) stopCapture();
+  else togglePanel('capture', $('captureBtn'));
+});
+
+// ── 29. Setups ───────────────────────────────────────────────
+// A setup is everything you've built, written down as plain data:
+//   • each string: where its pegs are, and its instrument, key, scale, mode, octave
+//   • the top bar's key, scale, mode and follow chords
+//   • the beat: pattern, tempo, which parts are on
+//   • the looper: length, snap, and every recorded layer, event by event
+// Peg positions are stored as fractions of the window (0 to 1), so a setup
+// fits any window size.
+//
+// It's saved as JSON (JavaScript Object Notation): plain text that any
+// program can read. Saved setups live in the browser's localStorage, a small
+// store that survives reloads; "Save to file" downloads the same text.
+//
+// Anything loaded from a file is checked value by value before it's used:
+// instrument names must be real instruments, numbers are kept inside sensible
+// ranges, and lists are capped. A file could come from anywhere, so the app
+// never trusts it.
+const SETUP_STORE = 'airStrings.setups';
+const MAX_SAVED = 20;
+let beforeLoad = null;          // the setup you had before the last load, for "Undo load"
+
+function snapshot(name) {
+  const W = innerWidth, H = innerHeight, r = v => Math.round(v * 1000) / 1000;
+  return {
+    app: 'air-strings', version: 1, name, saved: new Date().toISOString(),
+    strings: strings.map(s => ({ a: [r(s.a.x / W), r(s.a.y / H)], b: [r(s.b.x / W), r(s.b.y / H)],
+      inst: s.inst, key: s.key, scale: s.scale, mode: s.mode, oct: s.oct })),
+    music: { key: music.key, scale: music.scale, mode: music.mode, follow: music.follow },
+    beat: { pattern: beat.pattern, bpm: beat.bpm, parts: { ...beat.parts } },
+    loop: { len: rec.len, snap: rec.snap },
+    layers: layers.map(L => ({ len: L.len, name: L.name, muted: L.muted,
+      events: L.buckets.flat().map(e => ({ inst: e.inst, notes: e.notes, drum: e.drum, vel: e.vel, pos: e.pos, held: e.held, dur: e.dur })) })),
+  };
+}
+
+// Checkers for untrusted values
+const has = (table, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(table, key);
+const num = (v, lo, hi, fallback) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : fallback);
+const int = (v, lo, hi, fallback) => Math.round(num(v, lo, hi, fallback));
+
+function applySetup(d, quiet) {
+  if (!d || typeof d !== 'object') { toast('That isn\'t an Air Strings setup'); return false; }
+  beforeLoad = snapshot('Before loading');
+  if (rec.on || rec.armed) cancelRecording();
+  for (const s of [...strings]) removeString(s);
+  layers.length = 0;
+  closeMenu();
+
+  const m = d.music || {};
+  music.key = int(m.key, 0, 11, 0);
+  music.scale = has(SCALES, m.scale) ? m.scale : 'major';
+  music.mode = m.mode === 'chords' ? 'chords' : 'notes';
+  music.follow = m.follow === true;
+
+  const W = innerWidth, H = innerHeight;
+  for (const o of (Array.isArray(d.strings) ? d.strings : []).slice(0, settings.maxStrings)) {
+    if (!o || !Array.isArray(o.a) || !Array.isArray(o.b)) continue;
+    const a = { x: num(o.a[0], 0, 1, 0.3) * W, y: num(o.a[1], 0, 1, 0.5) * H };
+    const b = { x: num(o.b[0], 0, 1, 0.7) * W, y: num(o.b[1], 0, 1, 0.5) * H };
+    if (dist(a, b) < settings.deleteBelow) continue;
+    const s = addString(a, b);
+    if (!s) break;
+    s.inst = has(INSTRUMENTS, o.inst) ? o.inst : 'guitar';
+    s.key = int(o.key, 0, 11, music.key);
+    s.scale = has(SCALES, o.scale) ? o.scale : music.scale;
+    s.mode = o.mode === 'chords' ? 'chords' : 'notes';
+    s.oct = int(o.oct, -1, 1, 0);
+    s.born = seconds() - 1;
+  }
+
+  const bt = d.beat || {};
+  if (has(BEATS, bt.pattern)) beat.pattern = bt.pattern;
+  beat.bpm = int(bt.bpm, 50, 180, BEATS[beat.pattern].bpm);
+  for (const [id] of PARTS) beat.parts[id] = !!(bt.parts && bt.parts[id] === true);
+
+  const lp = d.loop || {};
+  rec.len = [16, 32, 64].includes(lp.len) ? lp.len : 32;
+  rec.snap = lp.snap !== false;
+
+  for (const o of (Array.isArray(d.layers) ? d.layers : []).slice(0, MAX_LAYERS)) {
+    if (!o || ![16, 32, 64].includes(o.len)) continue;
+    const buckets = Array.from({ length: o.len }, () => []);
+    let count = 0;
+    for (const e of (Array.isArray(o.events) ? o.events : []).slice(0, 2000)) {
+      if (!e || !has(INSTRUMENTS, e.inst)) continue;
+      const ev = { inst: e.inst, vel: num(e.vel, 0, 1, 0.6), pos: num(e.pos, 0, o.len - 0.001, 0) };
+      const kit = DRUM_KITS[e.inst];
+      if (kit) { if (!kit.includes(e.drum)) continue; ev.drum = e.drum; }
+      else {
+        const notes = (Array.isArray(e.notes) ? e.notes : []).slice(0, 6).filter(n => Number.isInteger(n) && n >= 12 && n <= 120);
+        if (!notes.length) continue;
+        ev.notes = notes;
+        if (e.held === true) { ev.held = true; ev.dur = num(e.dur, 0.25, o.len, 1); }
+      }
+      buckets[Math.floor(ev.pos)].push(ev);
+      count++;
+    }
+    if (!count) continue;
+    const name = typeof o.name === 'string' ? o.name.slice(0, 40) : 'Layer';
+    layers.push({ id: Date.now() + layers.length, len: o.len, offset: 0, buckets, ready: true, muted: o.muted === true, name, count });
+  }
+
+  showMusic();
+  beat.dirty = true;
+  if (!quiet) toast(`Loaded ${typeof d.name === 'string' ? d.name.slice(0, 40) : 'setup'}`);
+  return true;
+}
+
+// ── The browser store ──
+function storedSetups() {
+  try { const list = JSON.parse(localStorage.getItem(SETUP_STORE) || '[]'); return Array.isArray(list) ? list : []; }
+  catch (e) { return []; }
+}
+function storeSetups(list) {
+  try { localStorage.setItem(SETUP_STORE, JSON.stringify(list.slice(0, MAX_SAVED))); return true; }
+  catch (e) { toast('Your browser wouldn\'t save it. Try Save to file instead.'); return false; }
+}
+function saveSetup() {
+  const list = storedSetups();
+  const d = new Date();
+  const when = d.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const name = `Setup ${list.length + 1} (${when})`;
+  list.unshift(snapshot(name));
+  if (storeSetups(list)) toast(`Saved ${name}`);
+}
+function deleteSetup(i) {
+  const list = storedSetups();
+  list.splice(i, 1);
+  storeSetups(list);
+}
+
+// ── Files ──
+function setupToFile() {
+  const d = snapshot('Air Strings setup');
+  toast('Saved ' + download(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), 'json'));
+}
+// Opening a file chooser needs a real click: browsers won't let a page open
+// one by itself, and a hand hold doesn't count. So this one is mouse only.
+// Menu options react the moment the mouse button goes down, but Chrome only
+// reliably opens a file chooser from the full click (button down, then up).
+// So pressing the option asks for the chooser, and the click that finishes opens it.
+let fileChooserWanted = false;
+function setupFromFile() {
+  if (mouse.down) { fileChooserWanted = true; return; }
+  if (navigator.userActivation && !navigator.userActivation.isActive) { toast('Opening a file needs a mouse click'); return; }
+  $('setupFile').click();
+}
+addEventListener('click', () => {
+  if (!fileChooserWanted) return;
+  fileChooserWanted = false;
+  $('setupFile').click();
+});
+$('setupFile').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  if (f.size > 2e6) { toast('That file is too big to be a setup'); return; }
+  try { applySetup(JSON.parse(await f.text())); }
+  catch (err) { toast('That file couldn\'t be read as a setup'); }
+});
+
+// ── Ready-made layouts ──
+// Pegs are fractions of the window: [across, down]
+const STARTERS = [
+  { name: 'Guitar and bass', music: { key: 0, scale: 'major' }, beat: { pattern: 'boombap', parts: { kick: true, snare: true, hats: true } },
+    strings: [{ a: [0.2, 0.6], b: [0.8, 0.5], inst: 'guitar' }, { a: [0.2, 0.82], b: [0.8, 0.74], inst: 'bass' }] },
+  { name: 'Drum kit', music: { key: 9, scale: 'minor' }, beat: { pattern: 'house', parts: { hats: true } },
+    strings: [{ a: [0.15, 0.42], b: [0.85, 0.38], inst: 'drums' }, { a: [0.15, 0.62], b: [0.85, 0.6], inst: 'handdrums' }, { a: [0.2, 0.84], b: [0.8, 0.8], inst: 'bass' }] },
+  { name: 'Harp fan', music: { key: 7, scale: 'pentamaj' }, beat: { pattern: 'lofi', parts: {} },
+    strings: [{ a: [0.4, 0.84], b: [0.16, 0.26], inst: 'harp', oct: -1 }, { a: [0.5, 0.84], b: [0.5, 0.18], inst: 'harp' }, { a: [0.6, 0.84], b: [0.84, 0.26], inst: 'harp', oct: 1 }] },
+  { name: 'Arabic', music: { key: 2, scale: 'hijaz' }, beat: { pattern: 'maqsum', bpm: 100, parts: { kick: true, snare: true } },
+    strings: [{ a: [0.15, 0.45], b: [0.85, 0.4], inst: 'oud' }, { a: [0.15, 0.62], b: [0.85, 0.58], inst: 'qanun' }, { a: [0.2, 0.82], b: [0.8, 0.8], inst: 'handdrums' }] },
+  { name: 'Lo-fi', music: { key: 9, scale: 'minor' }, beat: { pattern: 'lofi', parts: { kick: true, snare: true, hats: true } },
+    strings: [{ a: [0.15, 0.45], b: [0.85, 0.4], inst: 'epiano', mode: 'chords' }, { a: [0.2, 0.64], b: [0.8, 0.6], inst: 'bass' }, { a: [0.2, 0.82], b: [0.8, 0.8], inst: 'drums' }] },
+  { name: 'Orchestra', music: { key: 2, scale: 'major' }, beat: { pattern: 'boombap', parts: {} },
+    strings: [{ a: [0.15, 0.35], b: [0.85, 0.3], inst: 'violin' }, { a: [0.15, 0.5], b: [0.85, 0.46], inst: 'flute' },
+              { a: [0.15, 0.66], b: [0.85, 0.62], inst: 'strings', mode: 'chords' }, { a: [0.2, 0.84], b: [0.8, 0.8], inst: 'cello' }] },
+];
+
+// A starter is written the short way; fill in the rest so it loads like any saved setup
+function starterSetup(S) {
+  return { name: S.name, music: S.music, beat: S.beat, loop: { len: 32, snap: true }, layers: [],
+    strings: S.strings.map(o => ({ key: S.music.key, scale: S.music.scale, mode: 'notes', oct: 0, ...o })) };
+}
+
+// ── The setups panel ──
+function buildSetupRows(rows) {
+  rows.push({ title: 'Ready-made', items: STARTERS.slice(0, 3).map(S => ({ label: S.name, w: 150, act: () => applySetup(starterSetup(S)) })) });
+  rows.push({ title: '', tight: true, items: STARTERS.slice(3).map(S => ({ label: S.name, w: 150, act: () => applySetup(starterSetup(S)) })) });
+  rows.push({ title: 'This setup', items: [
+    { label: 'Save this setup', w: 160, act: () => saveSetup() },
+    { label: 'Save to file', w: 130, act: () => setupToFile() },
+    { label: 'Load from file', w: 140, act: () => setupFromFile() },
+    ...(beforeLoad ? [{ label: 'Undo load', w: 110, act: () => { const b = beforeLoad; applySetup(b, true); beforeLoad = null; toast('Back to what you had before'); } }] : []),
+  ] });
+  const list = storedSetups();
+  list.slice(0, 6).forEach((d, i) => rows.push({ title: i === 0 ? 'Saved in this browser' : '', tight: true, items: [
+    { label: typeof d.name === 'string' ? d.name.slice(0, 34) : 'Setup', w: 300, display: true, left: true, act: () => {} },
+    { label: 'Load', w: 80, act: () => applySetup(d) },
+    { label: 'Delete', w: 90, danger: true, act: () => deleteSetup(i) },
+  ] }));
+  rows.push({ title: '', items: [{ label: 'Done', w: 100, act: () => { closeMenu(); } }] });
+}
+
+$('setupsBtn').addEventListener('click', () => togglePanel('setups', $('setupsBtn')));
+
 // For automated testing only: lets a test drive the app without a camera.
-window.airStrings = { INSTRUMENTS, DRUM_KITS, playNote, playDrum, updateDotHold, openPanel, targetAt, updateMenu, updateButtonHover, menu, openMenu, closeMenu, menuItemAt, pinchStart, pinchEnd, stringNote, STRING_SOUND, Smoother, assignHands, updateGrabs, plucking, music, zoneCount, zoneAt, zoneNotes, lowEnd, pluck, slots, settings, strings, grabs, mouse, checkPluck, addString, sound: () => ({ audio, master, limiter }), get preview() { return preview; } };
+window.airStrings = { snapshot, applySetup, storedSetups, STARTERS, starterSetup, capture, startCapture, stopCapture, saveTake, exportStems, stemJobs, zipFile, loopStats, rec, layers, armRecording, cancelRecording, followNotes, currentBar, beat, BEATS, startBeat, stopBeat, currentStep, pad: () => ({ pad, padState }), updateHolds, nearestBody, INSTRUMENTS, DRUM_KITS, playNote, playDrum, updateDotHold, openPanel, targetAt, updateMenu, updateButtonHover, menu, openMenu, closeMenu, menuItemAt, pinchStart, pinchEnd, stringNote, STRING_SOUND, Smoother, assignHands, updateGrabs, plucking, music, zoneCount, zoneAt, zoneNotes, lowEnd, pluck, slots, settings, strings, grabs, mouse, checkPluck, addString, sound: () => ({ audio, master, limiter }), get preview() { return preview; } };
 
 loop();
 </script>

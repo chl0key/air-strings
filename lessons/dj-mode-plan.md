@@ -2,7 +2,7 @@
 
 **Goal:** turn Air Strings into a DJ setup you play with your hands, for friends in the room
 
-**When:** after instrument stages 9 to 14
+**When:** stages 15 to 22, now that instrument stages 1 to 14 are done
 
 **How:** one stage at a time, a lesson per stage, test before moving on
 
@@ -127,14 +127,22 @@
 
 | Stage | What it adds | What you can do after |
 | --- | --- | --- |
-| D1 | DJ mode switch, drag songs onto records, spinning records, waveform strip, 1 and 2 fingers to play and pause, songs remembered | Play two songs by hand |
-| D2 | Hand height = volume, volume zone, freeze when a hand leaves | Your first real blend |
-| D3 | Sideways = filter | House-style filter builds |
-| D4 | First-beat start, BPM detection, Sync buttons | Blends that stay on beat |
-| D5 | Pad strip, bass kill, Horns bank, tap and hold | Air horns at your friends |
-| D6 | Scratch, Crowd, Rhythm and Live FX banks | Every pad |
-| D7 | Grab the record to scratch | Air scratching |
-| D8 | Record your own pads from the mic | Pads in your own voice |
+| 15 | DJ mode switch, drag songs onto records, spinning records, waveform strip, 1 and 2 fingers to play and pause, songs remembered | Play two songs by hand |
+| 16 | Hand height = volume, volume zone, freeze when a hand leaves | Your first real blend |
+| 17 | Sideways = filter | House-style filter builds |
+| 18 | First-beat start, BPM detection, Sync buttons | Blends that stay on beat |
+| 19 | Pad strip, bass kill, Horns bank, tap and hold | Air horns at your friends |
+| 20 | Scratch, Crowd, Rhythm and Live FX banks | Every pad |
+| 21 | Grab the record to scratch | Air scratching |
+| 22 | Record your own pads from the mic | Pads in your own voice |
+
+## Reuse from stages 9 to 14
+
+- Stage 10 air pad: its filter and echo code is a starting point for the deck filters and echo out
+- Stage 11 look-ahead scheduler: the steady clock for Sync, snapping pads to the beat and hold-to-repeat
+- Stage 13 recording: can capture a DJ set once DJ mode plays through the same output
+- Stage 14 saved setups use localStorage, which is too small for songs
+  - Songs need IndexedDB, the browser's bigger local storage
 
 ## Maybe later
 

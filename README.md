@@ -16,8 +16,9 @@ His repo has no license, so this matches what it does, in my own code, name and 
 
 ## Next step
 
-Test Stage 8: try one instrument from each row of the string menu, and sweep along a drum string.
-Then Stage 9: hold to sustain or roll, pinch-and-pull to bend the pitch.
+Test Stage 14: try each ready-made layout, save a setup with a loop, reload, load it back.
+Then Stage 15: DJ mode, part 1. The full plan is in [dj-mode-plan.md](lessons/dj-mode-plan.md).
+Other ideas are under Later.
 
 ## Stages
 
@@ -31,21 +32,26 @@ Then Stage 9: hold to sustain or roll, pinch-and-pull to bend the pitch.
 | 6 | Real string sound (Karplus-Strong) and reverb | [stage-6.md](lessons/stage-6.md) |
 | 7 | The string menu: scale, key, notes or chords, octave, by pinching or hovering | [stage-7.md](lessons/stage-7.md) |
 | 8 | All 24 instruments, drums included, chosen from the string menu | [stage-8.md](lessons/stage-8.md) |
-| 9 | Hold to sustain or roll, pinch-and-pull to bend the pitch | - |
-| 10 | Air pad: one-hand pinch and drag sweeps the filter and echo | - |
-| 11 | Beats: 6 patterns, one part at a time, on a steady clock | - |
-| 12 | Looper layers, snap to the grid, "follow chords" | - |
-| 13 | Recording: video or sound, MP4/WebM, MP3, WAV, stems | - |
-| 14 | Saved setups and ready-made layouts | - |
-| D1 | DJ mode: switch, drag songs onto records, 1 and 2 fingers to play | [dj-mode-plan.md](lessons/dj-mode-plan.md) |
-| D2 | DJ mode: hand height = volume | - |
-| D3 | DJ mode: sideways = filter | - |
-| D4 | DJ mode: first-beat start, BPM, Sync | - |
-| D5 | DJ mode: pad strip, bass kill, Horns bank | - |
-| D6 | DJ mode: Scratch, Crowd, Rhythm, Live FX banks | - |
-| D7 | DJ mode: grab the record to scratch | - |
-| D8 | DJ mode: record your own pads | - |
-| 15+ | My additions | - |
+| 9 | Hold to sustain or roll, pinch-and-pull to bend the pitch | [stage-9.md](lessons/stage-9.md) |
+| 10 | Air pad: one-hand pinch and drag sweeps the filter and echo | [stage-10.md](lessons/stage-10.md) |
+| 11 | Beats: 6 patterns, one part at a time, on a steady clock | [stage-11.md](lessons/stage-11.md) |
+| 12 | Looper layers, snap to the grid, "follow chords" | [stage-12.md](lessons/stage-12.md) |
+| 13 | Recording: video or sound, MP4/WebM, MP3, WAV, stems | [stage-13.md](lessons/stage-13.md) |
+| 14 | Saved setups and ready-made layouts | [stage-14.md](lessons/stage-14.md) |
+| 15 | DJ mode: switch, drag songs onto records, 1 and 2 fingers to play | [dj-mode-plan.md](lessons/dj-mode-plan.md) |
+| 16 | DJ mode: hand height = volume | - |
+| 17 | DJ mode: sideways = filter | - |
+| 18 | DJ mode: first-beat start, BPM, Sync | - |
+| 19 | DJ mode: pad strip, bass kill, Horns bank | - |
+| 20 | DJ mode: Scratch, Crowd, Rhythm, Live FX banks | - |
+| 21 | DJ mode: grab the record to scratch | - |
+| 22 | DJ mode: record your own pads | - |
+| 23+ | My additions | - |
+
+## Later
+
+- **Air pad: latch it.** Drag to set the sound, let go, and it stays while you play with both hands. Pinch the pad's dot to turn it off
+- **Air pad: make it visible.** Dim the screen when the sound goes darker, give strings trails when there's echo
 
 ## Notes
 
@@ -55,3 +61,5 @@ Then Stage 9: hold to sustain or roll, pinch-and-pull to bend the pitch.
 - Needs Chrome or Edge, good light, and hands about 40-80 cm from the camera
 - Hand tracking: MediaPipe Hand Landmarker 0.10.14, loaded from a CDN
 - One HTML file, no build step
+- MP3 export uses lamejs 1.2.1 (LGPL-3.0), loaded from a CDN only when you save an MP3
+- The ♭ and ♯ signs come from a tiny embedded cut of Noto Sans Symbols (SIL Open Font License)
