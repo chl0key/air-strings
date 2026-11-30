@@ -119,7 +119,7 @@
 
 <section id="start">
   <h1>Air Strings</h1>
-  <p>Stage 13: press Capture at the top right to film your performance with sound, or record sound only. Save it as a video, WAV or MP3, or export each beat part and loop layer as separate stems.</p>
+  <p>Stage 14: press Setups at the top right to start from a ready-made layout, or to save everything you've built (strings, instruments, beat and loops) and bring it back later in one click.</p>
   <div class="buttons">
     <button id="go">Turn on camera</button>
     <button id="mouse" class="quiet">Use the mouse instead</button>
@@ -135,9 +135,11 @@
   <button id="recBtn" title="Record a loop layer: starts on the next bar"></button>
   <button id="loopBtn" title="Looper: loop length, snap, follow chords, and your layers"></button>
   <button id="captureBtn" title="Capture video or sound of your performance, save it, export stems"></button>
+  <button id="setupsBtn" title="Ready-made layouts, and saving or loading whole setups"></button>
   <button id="clear">Clear strings</button>
 </div>
 <div id="toast"></div>
+<input type="file" id="setupFile" accept=".json,application/json" hidden>
 
 <div id="panel" class="hidden">
   <div id="fps">Hands: 0</div>
@@ -149,10 +151,15 @@
 
 <script type="module">
 // ════════════════════════════════════════════════════════════
-//  AIR STRINGS · Stage 13: capture and export
+//  AIR STRINGS · Stage 14: setups
 // ════════════════════════════════════════════════════════════
 //
 //  New in this stage:
+//    • Six ready-made layouts to start from (section 29)
+//    • Save a whole setup in the browser, or to a file, and load it back
+//    • Undo a load
+//
+//  From Stage 13:
 //    • Capture video with sound (landscape or vertical) or sound only (section 28)
 //    • Save as MP4/WebM, WAV or MP3
 //    • Export stems: each beat part and layer as its own WAV, rendered offline
@@ -1899,6 +1906,7 @@ function showMusic() {
   $('recBtn').classList.toggle('live', rec.on || rec.armed);
   $('captureBtn').textContent = capture.on ? '■ Stop capture' : 'Capture';
   $('captureBtn').classList.toggle('live', capture.on);
+  $('setupsBtn').textContent = 'Setups';
 }
 // Key and Scale have many choices, so they open a panel. Notes/Chords has
 // two, so it just switches. Pressing a button again closes its panel.
@@ -1924,6 +1932,7 @@ const BUTTON_LABELS = {
   recBtn: () => ['● Rec', '● Get ready', '● Recording'],
   loopBtn: () => ['Loop', 'Loop ●'],
   captureBtn: () => ['Capture', '■ Stop capture'],
+  setupsBtn: () => ['Setups'],
 };
 function fixButtonWidths() {
   if ($('bar').classList.contains('hidden')) return;   // can't measure what isn't shown
@@ -1991,6 +2000,7 @@ function layoutMenu() {
   } else if (menu.kind === 'beat') buildBeatRows(rows);
   else if (menu.kind === 'loop') buildLoopRows(rows);
   else if (menu.kind === 'capture') buildCaptureRows(rows);
+  else if (menu.kind === 'setups') buildSetupRows(rows);
   else buildStringRows(s, rows);
   placeMenu(rows);
 }
@@ -2080,7 +2090,7 @@ function chooseItem(it) {
       layoutMenu();     // the rows can change: drums hide the note settings
       pluck(s, 0.5, 0.35, 1);
     }
-  } else if (kind === 'beat' || kind === 'loop' || kind === 'capture') {
+  } else if (kind === 'beat' || kind === 'loop' || kind === 'capture' || kind === 'setups') {
     // The beat panel stays open: you switch parts on one at a time
     if (menu.open) layoutMenu();
   } else {
@@ -3273,8 +3283,214 @@ $('captureBtn').addEventListener('click', () => {
   else togglePanel('capture', $('captureBtn'));
 });
 
+// ── 29. Setups ───────────────────────────────────────────────
+// A setup is everything you've built, written down as plain data:
+//   • each string: where its pegs are, and its instrument, key, scale, mode, octave
+//   • the top bar's key, scale, mode and follow chords
+//   • the beat: pattern, tempo, which parts are on
+//   • the looper: length, snap, and every recorded layer, event by event
+// Peg positions are stored as fractions of the window (0 to 1), so a setup
+// fits any window size.
+//
+// It's saved as JSON (JavaScript Object Notation): plain text that any
+// program can read. Saved setups live in the browser's localStorage, a small
+// store that survives reloads; "Save to file" downloads the same text.
+//
+// Anything loaded from a file is checked value by value before it's used:
+// instrument names must be real instruments, numbers are kept inside sensible
+// ranges, and lists are capped. A file could come from anywhere, so the app
+// never trusts it.
+const SETUP_STORE = 'airStrings.setups';
+const MAX_SAVED = 20;
+let beforeLoad = null;          // the setup you had before the last load, for "Undo load"
+
+function snapshot(name) {
+  const W = innerWidth, H = innerHeight, r = v => Math.round(v * 1000) / 1000;
+  return {
+    app: 'air-strings', version: 1, name, saved: new Date().toISOString(),
+    strings: strings.map(s => ({ a: [r(s.a.x / W), r(s.a.y / H)], b: [r(s.b.x / W), r(s.b.y / H)],
+      inst: s.inst, key: s.key, scale: s.scale, mode: s.mode, oct: s.oct })),
+    music: { key: music.key, scale: music.scale, mode: music.mode, follow: music.follow },
+    beat: { pattern: beat.pattern, bpm: beat.bpm, parts: { ...beat.parts } },
+    loop: { len: rec.len, snap: rec.snap },
+    layers: layers.map(L => ({ len: L.len, name: L.name, muted: L.muted,
+      events: L.buckets.flat().map(e => ({ inst: e.inst, notes: e.notes, drum: e.drum, vel: e.vel, pos: e.pos, held: e.held, dur: e.dur })) })),
+  };
+}
+
+// Checkers for untrusted values
+const has = (table, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(table, key);
+const num = (v, lo, hi, fallback) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : fallback);
+const int = (v, lo, hi, fallback) => Math.round(num(v, lo, hi, fallback));
+
+function applySetup(d, quiet) {
+  if (!d || typeof d !== 'object') { toast('That isn\'t an Air Strings setup'); return false; }
+  beforeLoad = snapshot('Before loading');
+  if (rec.on || rec.armed) cancelRecording();
+  for (const s of [...strings]) removeString(s);
+  layers.length = 0;
+  closeMenu();
+
+  const m = d.music || {};
+  music.key = int(m.key, 0, 11, 0);
+  music.scale = has(SCALES, m.scale) ? m.scale : 'major';
+  music.mode = m.mode === 'chords' ? 'chords' : 'notes';
+  music.follow = m.follow === true;
+
+  const W = innerWidth, H = innerHeight;
+  for (const o of (Array.isArray(d.strings) ? d.strings : []).slice(0, settings.maxStrings)) {
+    if (!o || !Array.isArray(o.a) || !Array.isArray(o.b)) continue;
+    const a = { x: num(o.a[0], 0, 1, 0.3) * W, y: num(o.a[1], 0, 1, 0.5) * H };
+    const b = { x: num(o.b[0], 0, 1, 0.7) * W, y: num(o.b[1], 0, 1, 0.5) * H };
+    if (dist(a, b) < settings.deleteBelow) continue;
+    const s = addString(a, b);
+    if (!s) break;
+    s.inst = has(INSTRUMENTS, o.inst) ? o.inst : 'guitar';
+    s.key = int(o.key, 0, 11, music.key);
+    s.scale = has(SCALES, o.scale) ? o.scale : music.scale;
+    s.mode = o.mode === 'chords' ? 'chords' : 'notes';
+    s.oct = int(o.oct, -1, 1, 0);
+    s.born = seconds() - 1;
+  }
+
+  const bt = d.beat || {};
+  if (has(BEATS, bt.pattern)) beat.pattern = bt.pattern;
+  beat.bpm = int(bt.bpm, 50, 180, BEATS[beat.pattern].bpm);
+  for (const [id] of PARTS) beat.parts[id] = !!(bt.parts && bt.parts[id] === true);
+
+  const lp = d.loop || {};
+  rec.len = [16, 32, 64].includes(lp.len) ? lp.len : 32;
+  rec.snap = lp.snap !== false;
+
+  for (const o of (Array.isArray(d.layers) ? d.layers : []).slice(0, MAX_LAYERS)) {
+    if (!o || ![16, 32, 64].includes(o.len)) continue;
+    const buckets = Array.from({ length: o.len }, () => []);
+    let count = 0;
+    for (const e of (Array.isArray(o.events) ? o.events : []).slice(0, 2000)) {
+      if (!e || !has(INSTRUMENTS, e.inst)) continue;
+      const ev = { inst: e.inst, vel: num(e.vel, 0, 1, 0.6), pos: num(e.pos, 0, o.len - 0.001, 0) };
+      const kit = DRUM_KITS[e.inst];
+      if (kit) { if (!kit.includes(e.drum)) continue; ev.drum = e.drum; }
+      else {
+        const notes = (Array.isArray(e.notes) ? e.notes : []).slice(0, 6).filter(n => Number.isInteger(n) && n >= 12 && n <= 120);
+        if (!notes.length) continue;
+        ev.notes = notes;
+        if (e.held === true) { ev.held = true; ev.dur = num(e.dur, 0.25, o.len, 1); }
+      }
+      buckets[Math.floor(ev.pos)].push(ev);
+      count++;
+    }
+    if (!count) continue;
+    const name = typeof o.name === 'string' ? o.name.slice(0, 40) : 'Layer';
+    layers.push({ id: Date.now() + layers.length, len: o.len, offset: 0, buckets, ready: true, muted: o.muted === true, name, count });
+  }
+
+  showMusic();
+  beat.dirty = true;
+  if (!quiet) toast(`Loaded ${typeof d.name === 'string' ? d.name.slice(0, 40) : 'setup'}`);
+  return true;
+}
+
+// ── The browser store ──
+function storedSetups() {
+  try { const list = JSON.parse(localStorage.getItem(SETUP_STORE) || '[]'); return Array.isArray(list) ? list : []; }
+  catch (e) { return []; }
+}
+function storeSetups(list) {
+  try { localStorage.setItem(SETUP_STORE, JSON.stringify(list.slice(0, MAX_SAVED))); return true; }
+  catch (e) { toast('Your browser wouldn\'t save it. Try Save to file instead.'); return false; }
+}
+function saveSetup() {
+  const list = storedSetups();
+  const d = new Date();
+  const when = d.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const name = `Setup ${list.length + 1} (${when})`;
+  list.unshift(snapshot(name));
+  if (storeSetups(list)) toast(`Saved ${name}`);
+}
+function deleteSetup(i) {
+  const list = storedSetups();
+  list.splice(i, 1);
+  storeSetups(list);
+}
+
+// ── Files ──
+function setupToFile() {
+  const d = snapshot('Air Strings setup');
+  toast('Saved ' + download(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), 'json'));
+}
+// Opening a file chooser needs a real click: browsers won't let a page open
+// one by itself, and a hand hold doesn't count. So this one is mouse only.
+// Menu options react the moment the mouse button goes down, but Chrome only
+// reliably opens a file chooser from the full click (button down, then up).
+// So pressing the option asks for the chooser, and the click that finishes opens it.
+let fileChooserWanted = false;
+function setupFromFile() {
+  if (mouse.down) { fileChooserWanted = true; return; }
+  if (navigator.userActivation && !navigator.userActivation.isActive) { toast('Opening a file needs a mouse click'); return; }
+  $('setupFile').click();
+}
+addEventListener('click', () => {
+  if (!fileChooserWanted) return;
+  fileChooserWanted = false;
+  $('setupFile').click();
+});
+$('setupFile').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  if (f.size > 2e6) { toast('That file is too big to be a setup'); return; }
+  try { applySetup(JSON.parse(await f.text())); }
+  catch (err) { toast('That file couldn\'t be read as a setup'); }
+});
+
+// ── Ready-made layouts ──
+// Pegs are fractions of the window: [across, down]
+const STARTERS = [
+  { name: 'Guitar and bass', music: { key: 0, scale: 'major' }, beat: { pattern: 'boombap', parts: { kick: true, snare: true, hats: true } },
+    strings: [{ a: [0.2, 0.6], b: [0.8, 0.5], inst: 'guitar' }, { a: [0.2, 0.82], b: [0.8, 0.74], inst: 'bass' }] },
+  { name: 'Drum kit', music: { key: 9, scale: 'minor' }, beat: { pattern: 'house', parts: { hats: true } },
+    strings: [{ a: [0.15, 0.42], b: [0.85, 0.38], inst: 'drums' }, { a: [0.15, 0.62], b: [0.85, 0.6], inst: 'handdrums' }, { a: [0.2, 0.84], b: [0.8, 0.8], inst: 'bass' }] },
+  { name: 'Harp fan', music: { key: 7, scale: 'pentamaj' }, beat: { pattern: 'lofi', parts: {} },
+    strings: [{ a: [0.4, 0.84], b: [0.16, 0.26], inst: 'harp', oct: -1 }, { a: [0.5, 0.84], b: [0.5, 0.18], inst: 'harp' }, { a: [0.6, 0.84], b: [0.84, 0.26], inst: 'harp', oct: 1 }] },
+  { name: 'Arabic', music: { key: 2, scale: 'hijaz' }, beat: { pattern: 'maqsum', bpm: 100, parts: { kick: true, snare: true } },
+    strings: [{ a: [0.15, 0.45], b: [0.85, 0.4], inst: 'oud' }, { a: [0.15, 0.62], b: [0.85, 0.58], inst: 'qanun' }, { a: [0.2, 0.82], b: [0.8, 0.8], inst: 'handdrums' }] },
+  { name: 'Lo-fi', music: { key: 9, scale: 'minor' }, beat: { pattern: 'lofi', parts: { kick: true, snare: true, hats: true } },
+    strings: [{ a: [0.15, 0.45], b: [0.85, 0.4], inst: 'epiano', mode: 'chords' }, { a: [0.2, 0.64], b: [0.8, 0.6], inst: 'bass' }, { a: [0.2, 0.82], b: [0.8, 0.8], inst: 'drums' }] },
+  { name: 'Orchestra', music: { key: 2, scale: 'major' }, beat: { pattern: 'boombap', parts: {} },
+    strings: [{ a: [0.15, 0.35], b: [0.85, 0.3], inst: 'violin' }, { a: [0.15, 0.5], b: [0.85, 0.46], inst: 'flute' },
+              { a: [0.15, 0.66], b: [0.85, 0.62], inst: 'strings', mode: 'chords' }, { a: [0.2, 0.84], b: [0.8, 0.8], inst: 'cello' }] },
+];
+
+// A starter is written the short way; fill in the rest so it loads like any saved setup
+function starterSetup(S) {
+  return { name: S.name, music: S.music, beat: S.beat, loop: { len: 32, snap: true }, layers: [],
+    strings: S.strings.map(o => ({ key: S.music.key, scale: S.music.scale, mode: 'notes', oct: 0, ...o })) };
+}
+
+// ── The setups panel ──
+function buildSetupRows(rows) {
+  rows.push({ title: 'Ready-made', items: STARTERS.slice(0, 3).map(S => ({ label: S.name, w: 150, act: () => applySetup(starterSetup(S)) })) });
+  rows.push({ title: '', tight: true, items: STARTERS.slice(3).map(S => ({ label: S.name, w: 150, act: () => applySetup(starterSetup(S)) })) });
+  rows.push({ title: 'This setup', items: [
+    { label: 'Save this setup', w: 160, act: () => saveSetup() },
+    { label: 'Save to file', w: 130, act: () => setupToFile() },
+    { label: 'Load from file', w: 140, act: () => setupFromFile() },
+    ...(beforeLoad ? [{ label: 'Undo load', w: 110, act: () => { const b = beforeLoad; applySetup(b, true); beforeLoad = null; toast('Back to what you had before'); } }] : []),
+  ] });
+  const list = storedSetups();
+  list.slice(0, 6).forEach((d, i) => rows.push({ title: i === 0 ? 'Saved in this browser' : '', tight: true, items: [
+    { label: typeof d.name === 'string' ? d.name.slice(0, 34) : 'Setup', w: 300, display: true, left: true, act: () => {} },
+    { label: 'Load', w: 80, act: () => applySetup(d) },
+    { label: 'Delete', w: 90, danger: true, act: () => deleteSetup(i) },
+  ] }));
+  rows.push({ title: '', items: [{ label: 'Done', w: 100, act: () => { closeMenu(); } }] });
+}
+
+$('setupsBtn').addEventListener('click', () => togglePanel('setups', $('setupsBtn')));
+
 // For automated testing only: lets a test drive the app without a camera.
-window.airStrings = { capture, startCapture, stopCapture, saveTake, exportStems, stemJobs, zipFile, loopStats, rec, layers, armRecording, cancelRecording, followNotes, currentBar, beat, BEATS, startBeat, stopBeat, currentStep, pad: () => ({ pad, padState }), updateHolds, nearestBody, INSTRUMENTS, DRUM_KITS, playNote, playDrum, updateDotHold, openPanel, targetAt, updateMenu, updateButtonHover, menu, openMenu, closeMenu, menuItemAt, pinchStart, pinchEnd, stringNote, STRING_SOUND, Smoother, assignHands, updateGrabs, plucking, music, zoneCount, zoneAt, zoneNotes, lowEnd, pluck, slots, settings, strings, grabs, mouse, checkPluck, addString, sound: () => ({ audio, master, limiter }), get preview() { return preview; } };
+window.airStrings = { snapshot, applySetup, storedSetups, STARTERS, starterSetup, capture, startCapture, stopCapture, saveTake, exportStems, stemJobs, zipFile, loopStats, rec, layers, armRecording, cancelRecording, followNotes, currentBar, beat, BEATS, startBeat, stopBeat, currentStep, pad: () => ({ pad, padState }), updateHolds, nearestBody, INSTRUMENTS, DRUM_KITS, playNote, playDrum, updateDotHold, openPanel, targetAt, updateMenu, updateButtonHover, menu, openMenu, closeMenu, menuItemAt, pinchStart, pinchEnd, stringNote, STRING_SOUND, Smoother, assignHands, updateGrabs, plucking, music, zoneCount, zoneAt, zoneNotes, lowEnd, pluck, slots, settings, strings, grabs, mouse, checkPluck, addString, sound: () => ({ audio, master, limiter }), get preview() { return preview; } };
 
 loop();
 </script>

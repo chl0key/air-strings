@@ -16,8 +16,8 @@ His repo has no license, so this matches what it does, in my own code, name and 
 
 ## Next step
 
-Test Stage 13: capture a vertical video over a beat and a loop, save MP4 and MP3, export stems into GarageBand.
-Then Stage 14: saved setups and ready-made layouts.
+Test Stage 14: try each ready-made layout, save a setup with a loop, reload, load it back.
+Then Stage 15: my own additions. Ideas so far are under Later.
 
 ## Stages
 
@@ -36,7 +36,7 @@ Then Stage 14: saved setups and ready-made layouts.
 | 11 | Beats: 6 patterns, one part at a time, on a steady clock | [stage-11.md](lessons/stage-11.md) |
 | 12 | Looper layers, snap to the grid, "follow chords" | [stage-12.md](lessons/stage-12.md) |
 | 13 | Recording: video or sound, MP4/WebM, MP3, WAV, stems | [stage-13.md](lessons/stage-13.md) |
-| 14 | Saved setups and ready-made layouts | - |
+| 14 | Saved setups and ready-made layouts | [stage-14.md](lessons/stage-14.md) |
 | 15+ | My additions | - |
 
 ## Later
