@@ -37,6 +37,14 @@ Then Stage 9: hold to sustain or roll, pinch-and-pull to bend the pitch.
 | 12 | Looper layers, snap to the grid, "follow chords" | - |
 | 13 | Recording: video or sound, MP4/WebM, MP3, WAV, stems | - |
 | 14 | Saved setups and ready-made layouts | - |
+| D1 | DJ mode: switch, drag songs onto records, 1 and 2 fingers to play | [dj-mode-plan.md](lessons/dj-mode-plan.md) |
+| D2 | DJ mode: hand height = volume | - |
+| D3 | DJ mode: sideways = filter | - |
+| D4 | DJ mode: first-beat start, BPM, Sync | - |
+| D5 | DJ mode: pad strip, bass kill, Horns bank | - |
+| D6 | DJ mode: Scratch, Crowd, Rhythm, Live FX banks | - |
+| D7 | DJ mode: grab the record to scratch | - |
+| D8 | DJ mode: record your own pads | - |
 | 15+ | My additions | - |
 
 ## Notes
