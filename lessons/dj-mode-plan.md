@@ -2,7 +2,7 @@
 
 **Goal:** turn Air Strings into a DJ setup you play with your hands, for friends in the room
 
-**When:** stages 15 to 22, now that instrument stages 1 to 14 are done
+**When:** stages 20 to 27, after the quick wins in stages 15 to 19
 
 **How:** one stage at a time, a lesson per stage, test before moving on
 
@@ -127,14 +127,27 @@
 
 | Stage | What it adds | What you can do after |
 | --- | --- | --- |
-| 15 | DJ mode switch, drag songs onto records, spinning records, waveform strip, 1 and 2 fingers to play and pause, songs remembered | Play two songs by hand |
-| 16 | Hand height = volume, volume zone, freeze when a hand leaves | Your first real blend |
-| 17 | Sideways = filter | House-style filter builds |
-| 18 | First-beat start, BPM detection, Sync buttons | Blends that stay on beat |
-| 19 | Pad strip, bass kill, Horns bank, tap and hold | Air horns at your friends |
-| 20 | Scratch, Crowd, Rhythm and Live FX banks | Every pad |
-| 21 | Grab the record to scratch | Air scratching |
-| 22 | Record your own pads from the mic | Pads in your own voice |
+| 25 | DJ mode switch, drag songs onto records, spinning records, waveform strip, 1 and 2 fingers to play and pause, songs remembered | Play two songs by hand |
+| 26 | Hand height = volume, volume zone, freeze when a hand leaves | Your first real blend |
+| 27 | Sideways = filter | House-style filter builds |
+| 23 | First-beat start, BPM detection, Sync buttons | Blends that stay on beat |
+| 24 | Pad strip, bass kill, Horns bank, tap and hold | Air horns at your friends |
+| 25 | Scratch, Crowd, Rhythm and Live FX banks | Every pad |
+| 26 | Grab the record to scratch | Air scratching |
+| 27 | Record your own pads from the mic | Pads in your own voice |
+
+## Quick wins first (stages 15 to 19)
+
+- Each one works in both modes where it can
+- Each one can be turned on or off in a settings view, so you choose what's active
+
+| Stage | Idea | Instrument mode | DJ mode |
+| --- | --- | --- | --- |
+| 15 | Settings view + air pad latch | Set the air pad, let go, it stays while both hands play | The air pad works on the whole mix, so you can latch an echo and keep both hands on the decks |
+| 16 | Air pad visuals | Screen dims when the sound darkens, strings leave trails with echo | Screen dims when a deck's filter darkens, records and hands leave trails with echo |
+| 17 | Two-hand chords | One hand holds a chord shape, the other strums | Not used: DJ mode has no strings |
+| 18 | Colour per family | Each instrument family has its own colour | Each pad bank has its own colour |
+| 19 | Share link | Your whole setup in a link you can text | Your DJ settings, pad banks and toggles. Songs stay on your laptop and never go in the link |
 
 ## Reuse from stages 9 to 14
 
